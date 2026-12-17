@@ -35,6 +35,7 @@ Defined in `utils.bpl`, `types.bpl`, `complete.bpl`, and `chat.bpl`:
 - **`§`** (`Text`) — text part constructor
 - **`μ`** (`user`) — user message constructor
 - **`ƒ`** (`tool`) — compact tool schema + optional `"fn"` constructor
+- **`▣`** (`img`) — image part from URL, data URL, or local file (auto base64-encoded)
 - **`Σ`** (`add_usage`) — sum `UsageStats` records
 
 # Notebook Conventions
