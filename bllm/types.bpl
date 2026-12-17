@@ -6,20 +6,22 @@ FinishReason ← ["stop":"stop" "tool_calls":"tool_calls" "length":"length" "con
 
 _base_part ← {["type":α "text":"" "citations":empty_arr "cache_control":$n "raw":$n] ⊕ ((is_rec ω) {α ? ω ; ["text":(bstr ω)]} ω)}
 
-Text ← {"text" _base_part ω}
+Text ← "text" _base_part
 § ← Text
-Thinking ← {"thinking" _base_part ω}
-Refusal ← {"refusal" _base_part ω}
+Thinking ← "thinking" _base_part
+Refusal ← "refusal" _base_part
 
 ToolUse ← {["type":"tool_use" "id":"" "name":"" "arguments":∅ "server":$f "text":$n "cache_control":$n "raw":$n] ⊕ ω}
-ToolResult ← {["type":"tool_result" "id":"" "name":"" "text":"" "cache_control":$n "raw":$n] ⊕ ((is_rec ω) {α ? ω ; ["text":ω]} ω)}
+_as_text_rec ← {is_rec ω ? ω ; ["text":ω]}
+ToolResult ← {["type":"tool_result" "id":"" "name":"" "text":"" "cache_control":$n "raw":$n] ⊕ _as_text_rec ω}
 
-InputImage ← {["type":"input_image" "text":"" "mime":"" "cache_control":$n "raw":$n] ⊕ ((is_rec ω) {α ? ω ; ["text":ω]} ω)}
-InputAudio ← {["type":"input_audio" "text":"" "mime":"" "cache_control":$n "raw":$n] ⊕ ((is_rec ω) {α ? ω ; ["text":ω]} ω)}
-InputVideo ← {["type":"input_video" "text":"" "mime":"" "cache_control":$n "raw":$n] ⊕ ((is_rec ω) {α ? ω ; ["text":ω]} ω)}
-InputFile ← {["type":"input_file" "text":"" "filename":"" "mime":"" "cache_control":$n "raw":$n] ⊕ ((is_rec ω) {α ? ω ; ["text":ω]} ω)}
+_media_part ← {["type":α "text":"" "mime":"" "cache_control":$n "raw":$n] ⊕ _as_text_rec ω}
+InputImage ← "input_image" _media_part
+InputAudio ← "input_audio" _media_part
+InputVideo ← "input_video" _media_part
+InputFile ← {["type":"input_file" "text":"" "filename":"" "mime":"" "cache_control":$n "raw":$n] ⊕ _as_text_rec ω}
 
-is_part ← {(is_rec ω) ∧ "type" has_key ω}
+is_part ← "type" has_key
 
 part_txt ← {
   is_str ω ? ω ;
@@ -28,7 +30,7 @@ part_txt ← {
   ["text" ""] · ω
 }
 
-sys_text ← {is_str ω ? ω ; part_txt ω}
+sys_text ← part_txt
 
 tool_text ← {
   is_str ω ? ω ;
@@ -86,7 +88,7 @@ mk_msgs ← {
   mk_msg¨ ω
 }
 
-_is_tr ← {~is_rec ω ? $f ; ~("type" has_key ω) ? $f ; (["type" ""] · ω)≡"tool_result"}
+_is_tr ← {(["type" ""] · ω)≡"tool_result"}
 
 mk_tool_res_msg ← {
   [tcs results] ← ω
@@ -192,27 +194,16 @@ fmt_usage ← {
   " | " bjoin ps
 }
 
-text_of ← {
-  ps ← ("message" has_key ω) {α ? ω.message.content ; ["content" empty_arr] · ω} ω
-  0=≢ps ? "" ;
-  ts ← ({ω.type≡"text"}¨ ps) # ps
-  0=≢ts ? "" ;
-  "" bjoin (⊢.text¨ ts)
-}
-
-thinking_of ← {
-  ps ← ("message" has_key ω) {α ? ω.message.content ; ["content" empty_arr] · ω} ω
-  0=≢ps ? "" ;
-  ts ← ({ω.type≡"thinking"}¨ ps) # ps
-  0=≢ts ? "" ;
-  nl bjoin (⊢.text¨ ts)
-}
-
-tool_calls_of ← {
+_parts_of ← {
+  kind ← α
   ps ← ("message" has_key ω) {α ? ω.message.content ; ["content" empty_arr] · ω} ω
   0=≢ps ? empty_arr ;
-  ({ω.type≡"tool_use"}¨ ps) # ps
+  ({ω.type≡kind}¨ ps) # ps
 }
+
+text_of ← {"" bjoin ⊢.text¨ "text" _parts_of ω}
+thinking_of ← {nl bjoin ⊢.text¨ "thinking" _parts_of ω}
+tool_calls_of ← "tool_use" _parts_of
 
 user_tools ← {
   0=≢ω ? empty_arr ;
