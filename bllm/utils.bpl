@@ -12,11 +12,9 @@ is_num ← {k ← (•storage ω).kind ◇ (∨/"int"⍷k) ∨ (∨/"float"⍷k)
 is_vec ← {(1=≢ρω) ∧ (~is_rec ω) ∧ ~is_str ω}
 
 has_key ← {"DOMAIN" "RANK"::$f ◇ αˢ ∊ ι₀ω}
-get_raw ← {[k d] ← α ◇ "DOMAIN" "RANK"::d ◇ kˢ∊ι₀ω ? k⊃ω ; d}
 get_or ← {[k d] ← α ◇ "DOMAIN" "RANK"::d ◇ ~(kˢ∊ι₀ω) ? d ; v ← k⊃ω ◇ v≡$n ? d ; v}
 · ← get_or
 
-rec_set ← {[k v] ← ω ◇ r ← α ◇ r.[k] ← v ◇ r}
 merge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}
 ⊕ ← merge_rec
 drop_null ← ($n≢¨)↣#
@@ -32,15 +30,8 @@ pick_path ← {
   hˢ∊ι₀ω ? t ∇ h⊃ω ; $n
 }
 
-on ← {⍹ ⍶}
-_az ← {[f p] ← ω ◇ f p}
-_ao ← {[f p] ← α ◇ p f ω}
-bind_z ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] on _az}¨ :ω)}
-bind_o ← {0=≢ω ? ⍬ ; (ι₀ω) : ((⊂α) {[ω ; α] ↣ _ao}¨ :ω)}
-
 nl ← ,•ucs 10ₓ
 lower ← •c
-upper ← 1•c
 bhas ← ∨/⍷
 bstartswith ← ⊣≡≢↣↑
 bendswith ← ⊣≡(-∘≢)↣↑

@@ -6,23 +6,23 @@ utils ← •load "./utils.bpl"
 FinishReason ← ["stop":"stop" "tool_calls":"tool_calls" "length":"length" "content_filter":"content_filter"]
 
 _as_text_rec ← is_rec⍚[("text":) ⊢]
-_base_part ← {["type":α "text":"" "citations":empty_arr "cache_control":$n "raw":$n] ⊕ is_rec⍚[(("text":)∘bstr) ⊢] ω}
+_base_part ← {["type":α "text":"" "citations":empty_arr "raw":$n] ⊕ is_rec⍚[(("text":)∘bstr) ⊢] ω}
 
 Text ← "text" _base_part
 § ← Text
 Thinking ← "thinking" _base_part
 Refusal ← "refusal" _base_part
 
-ToolUse ← {["type":"tool_use" "id":"" "name":"" "arguments":∅ "server":$f "text":$n "cache_control":$n "raw":$n] ⊕ ω}
-ToolResult ← {["type":"tool_result" "id":"" "name":"" "text":"" "cache_control":$n "raw":$n] ⊕ _as_text_rec ω}
+ToolUse ← {["type":"tool_use" "id":"" "name":"" "arguments":∅ "server":$f "text":$n "raw":$n] ⊕ ω}
+ToolResult ← {["type":"tool_result" "id":"" "name":"" "text":"" "raw":$n] ⊕ _as_text_rec ω}
 
-_media_part ← {["type":α "text":"" "mime":"" "cache_control":$n "raw":$n] ⊕ _as_text_rec ω}
+_media_part ← {["type":α "text":"" "mime":"" "raw":$n] ⊕ _as_text_rec ω}
 InputImage ← "input_image" _media_part
 img ← {is_rec ω ? InputImage ω ; ("http://" bstartswith ω) ∨ ("https://" bstartswith ω) ∨ ("data:" bstartswith ω) ? InputImage ω ; InputImage file_data_url ω}
 ▣ ← img
 InputAudio ← "input_audio" _media_part
 InputVideo ← "input_video" _media_part
-InputFile ← {["type":"input_file" "text":"" "filename":"" "mime":"" "cache_control":$n "raw":$n] ⊕ _as_text_rec ω}
+InputFile ← {["type":"input_file" "text":"" "filename":"" "mime":"" "raw":$n] ⊕ _as_text_rec ω}
 
 is_part ← "type" has_key
 
@@ -112,9 +112,7 @@ msg_to_dict ← {
     d ← ["type":t]
     d ← ((["text" $n] · ω)≡$n) {α ? d ; d ⊕ ["text":ω.text]} ω
     d ← (t≡"tool_use") {α ? d ⊕ ["id":ω.id "name":ω.name "arguments":ω.arguments "server":ω.server] ; d} ω
-    d ← (t≡"tool_result") {α ? d ⊕ ["id":ω.id "name":ω.name] ; d} ω
-    cc ← ["cache_control" $n] · ω
-    cc≡$n ? d ; d ⊕ ["cache_control":cc]
+    (t≡"tool_result") {α ? d ⊕ ["id":ω.id "name":ω.name] ; d} ω
   }¨ m.content
   res ← ["role":m.role "content":ps]
   ra ← ["raw_api" ""] · m
@@ -263,7 +261,7 @@ Completion ← {
 }
 
 _catalog ← •json •nget "./catalog.json"
-[model_aliases: vendor_mapping: effort_codes: modern_llm: "gpt6s":gpt_6s muses: fw_models:] ← _catalog
+[model_aliases: vendor_mapping: effort_codes: "gpt6s":gpt_6s muses: fw_models:] ← _catalog
 ["gpt55":gpt_55 "codex53spark":codex_53_spark] ← model_aliases
 [astra: sol: terra: luna: muse_contrib: muse_ember: muse: muse_wonder:] ← model_aliases
 [qwen: minimax: kimi: glmflash: glm: dsflash:] ← model_aliases

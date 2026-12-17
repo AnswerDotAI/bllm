@@ -20,7 +20,7 @@
 - **Custom display via `•mime`** — `Completion` and `Chat` render Markdown directly in notebooks via `•mime`.
 - **Watch silent traps**:
   - Digits directly after a letter (`r2`) parse as function application; use underscores (`r_2`).
-  - A dfn cannot return an inner dfn closing over locals; use plain state records or `bind_z`/`bind_o`.
+  - A dfn cannot return an inner dfn closing over locals; use plain state records.
   - Use `rec.[k]←v` to set/insert keys on records and `k has_key rec` before indexing optional fields.
 
 # Compact BPL Symbols

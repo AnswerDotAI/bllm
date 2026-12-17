@@ -176,12 +176,11 @@ _resp_parts ← {
   is_str ω ? ,⊂Text⁝ω ;
   {
     t ← ["type" "text"] · ω
-    cc ← ["cache_control" $n] · ω
-    tˢ ∊ "input_text" "output_text" "text" ? Text ["text":(["text" ""] · ω) "cache_control":cc] ;
-    t≡"input_image" ? InputImage ["text":(["image_url" ""] · ω) "cache_control":cc] ;
-    t≡"input_video" ? InputVideo ["text":(["video_url" ""] · ω) "cache_control":cc] ;
-    t≡"input_file" ? InputFile ["text":(["file_url" (["file_data" ""] · ω)] · ω) "cache_control":cc] ;
-    t≡"input_audio" ? InputAudio ["text":(["text" ""] · ω) "cache_control":cc] ;
+    tˢ ∊ "input_text" "output_text" "text" ? Text ["text":(["text" ""] · ω)] ;
+    t≡"input_image" ? InputImage ["text":(["image_url" ""] · ω)] ;
+    t≡"input_video" ? InputVideo ["text":(["video_url" ""] · ω)] ;
+    t≡"input_file" ? InputFile ["text":(["file_url" (["file_data" ""] · ω)] · ω)] ;
+    t≡"input_audio" ? InputAudio ["text":(["text" ""] · ω)] ;
     ("Unsupported message content type: ",t) •signal "DOMAIN"
   }¨ ω
 }

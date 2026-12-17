@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["fastship", "fastcore>=1.7", "pytest"]
+dev = ["fastship", "pytest"]
 
 [project.urls]
 Homepage = "https://github.com/AnswerDotAI/bllm"

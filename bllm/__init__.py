@@ -10,7 +10,3 @@ def load():
     "Load `bllm` into the `basedpl.bpl` workspace as `bllm` via `•load`."
     from basedpl import bpl
     return bpl(f'bllm ← •load "{PATH}"')
-
-
-def load_ipython_extension(ipython=None):
-    load()
