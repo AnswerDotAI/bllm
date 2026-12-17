@@ -11,29 +11,25 @@ is_null ← {(ω≡$n) ∨ ω≡⍬}
 is_num ← {k ← (•storage ω).kind ◇ (∨/"int"⍷k) ∨ (∨/"float"⍷k) ∨ (∨/"rational"⍷k)}
 is_vec ← {(1=≢ρω) ∧ (~is_rec ω) ∧ ~is_str ω}
 
-has_key ← {is_rec ω ? αˢ ∊ ι₀ω ; $f}
-get_raw ← {[k d] ← α ◇ k has_key ω ? k⊃ω ; d}
-get_or ← {[k d] ← α ◇ ~(k has_key ω) ? d ; v ← k⊃ω ◇ v≡$n ? d ; v}
+has_key ← {"DOMAIN" "RANK"::$f ◇ αˢ ∊ ι₀ω}
+get_raw ← {[k d] ← α ◇ "DOMAIN" "RANK"::d ◇ kˢ∊ι₀ω ? k⊃ω ; d}
+get_or ← {[k d] ← α ◇ "DOMAIN" "RANK"::d ◇ ~(kˢ∊ι₀ω) ? d ; v ← k⊃ω ◇ v≡$n ? d ; v}
 · ← get_or
 
 rec_set ← {[k v] ← ω ◇ r ← α ◇ r.[k] ← v ◇ r}
 merge_rec ← {0=≢ω ? α ; 0=≢α ? ω ; ((~((ι₀α) ∊ ι₀ω)) # α) , ω}
 ⊕ ← merge_rec
+drop_null ← ($n≢¨)↣#
+keep_ne ← (0<≢¨)↣#
 
-drop_keys ← {
-  ~is_rec ω ? ω ;
-  ks ← (is_str α)⊃[α [α]]
-  (~((ι₀ω) ∊ ks)) # ω
-}
+drop_keys ← {~is_rec ω ? ω ; (~((ι₀ω) ∊ is_str⍚[⊢ ,∘⊂] α)) # ω}
 
 pick_path ← {
   0=≢α ? ω ;
+  (0=≢ρω) ∨ is_str ω ? $n ;
+  ∞::$n
   h ← ↑α ◇ t ← 1↓α
-  is_rec ω ? {h has_key ω ? t pick_path h⊃ω ; $n} ω ;
-  ~(is_vec ω) ? $n ;
-  ~(is_num h) ? $n ;
-  (0≤h) ∧ h<≢ω ? t ∇ (⌊ₓh)⊃ω ;
-  $n
+  hˢ∊ι₀ω ? t ∇ h⊃ω ; $n
 }
 
 on ← {⍹ ⍶}
@@ -73,7 +69,7 @@ trunc_str ← {n ← ⌊ₓα ◇ s ← bstr ω ◇ (≢s)≤n ? s ; (n↑s),"..
 
 _B_64 ← $a,(•c $a),$d,"+/"
 to_base_64 ← {
-  b ← (is_str ω) {α ? "UTF-8"•ucs ω ; ω} ω
+  b ← is_str⍚[⊢ ("UTF-8"•ucs)] ω
   n ← ≢b ◇ n=0 ? "" ;
   p ← 3ₓ|-n ◇ g ← [((n+p)÷ₓ3ₓ) 3ₓ] ρ b,pρ0ₓ
   s ← _B_64.[(,64 64 64 64⊤ 256⊥¹ g)]
@@ -126,7 +122,7 @@ is_ctx_exceeded ← {
   m ← lower bstr msg
   ("string_above_max_length" bhas m) ∨ ("invalid user" bhas m) ? $f ;
   "context_length_exceeded" ≡ lower bstr code ? $t ;
-  ∨/({ω bhas m}¨ _CTX_PHRASES)
+  ∨/ (bhas↢m)¨ _CTX_PHRASES
 }
 
 _RETRY_STATUS ← 408 429 500 502 503 504ₓ
@@ -153,7 +149,7 @@ _fetch ← {
   managed ← (0<≢dir) ∧ dir≡env_get "CURL_HOME"
   (~managed) ∧ "timeout" has_key opts ? "Use python -m bllm or the BPL (bllm) kernel for HTTP timeouts" •signal "DOMAIN" ;
   conf ← dir,"/.curlrc"
-  managed {α ? ["path":conf "overwrite":1] •nput "max-time = ",•json⁻ t ; 0} 0
+  managed {α ? ["path":conf "overwrite":1] •nput "connect-timeout = ",(•json⁻ 10⌊t),nl,"max-time = ",•json⁻ t ; 0} 0
   res ← {"IO"::$e ◇ req •fetch url} 0
   managed {α ? •remove conf ; 0} 0
   "status" has_key res ? res ;
@@ -189,13 +185,13 @@ _cached ← {
   key ← _cache_key [url req]
   data ← ("none"≡↑(•metadata file).kind) {α ? "" ; bstrip •nget file} 0
   rows ← •json¨ nl bsplit data
-  hits ← ({ω.key≡key}¨ rows) # rows
+  hits ← (0=≢rows) ⍚[{(keyˢ≡¨⊢.key¨ ω) # ω} empty_arr] rows
   0<≢hits ? hit ← ↑hits ◇ ["status":(["status_code" 200ₓ] · hit) "body":hit.response] ;
   cache_only opts ? ("No recorded response for ",key) •signal "CACHE_MISS" ;
   res ← _fetch ω
   st ← ["status" 200ₓ] · res
   (st<200) ∨ st≥300 ? res ;
-  body ← (is_str res.body) {α ? ω ; •json⁻ ω} res.body
+  body ← is_str⍚[•json⁻ ⊢] res.body
   line ← •json⁻ ["key":key "response":body "headers":∅ "status_code":st "binary":$f]
   tmp ← file,".",•uuid 1
   tmp •nput data,((0<≢data)ρnl),line,nl
@@ -208,12 +204,12 @@ http_post ← {
   retries ← ⌊ₓ ["retries" 2ₓ] · opts
   delay ← ["retry_delay" 0.5] · opts
   hdrs ← ["Content-Type":"application/json"] ⊕ headers
-  req ← ["method":"POST" "headers":hdrs "body":({is_str ω ? ω ; •json⁻ ω} body)]
+  req ← ["method":"POST" "headers":hdrs "body":(is_str⍚[•json⁻ ⊢] body)]
   {
     n ← ω
     res ← _cached [url req opts]
     st ← ["status" 200ₓ] · res
-    (st≥200ₓ) ∧ st<300ₓ ? {is_str ω ? •json ω ; ω} res.body ;
+    (st≥200ₓ) ∧ st<300ₓ ? is_str⍚[⊢ •json] res.body ;
     err ← parse_api_error res
     err.context_exceeded ? (("ContextWindowExceededError: ",err.message) •signal "CONTEXT_WINDOW") ;
     err.retryable ∧ n<retries ? •delay delay×2*n ◇ ∇ n+1ₓ ;

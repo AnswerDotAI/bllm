@@ -1,13 +1,8 @@
 ⍝ Unified synchronous LLM client with shared message and tool formats in native BasedPL (BPL).
 
-utils ← •load "./utils.bpl"
-types ← •load "./types.bpl"
-openai_chat ← •load "./openai_chat.bpl"
-openai_responses ← •load "./openai_responses.bpl"
-anthropic ← •load "./anthropic.bpl"
-gemini ← •load "./gemini.bpl"
-complete_mod ← •load "./complete.bpl"
 chat_mod ← •load "./chat.bpl"
+complete_mod ← chat_mod.complete_mod
+[utils: types: openai_chat: openai_responses: anthropic: gemini:] ← complete_mod
 
 ⍝ Utilities & compact record symbols
 [∅: empty_obj: empty_arr: ⊕: merge_rec: ·: get_or: has_key: drop_keys: pick_path: to_base_64: parse_data_url: url_mime: file_data_url: env_get: get_api_key: http_post:] ← utils
