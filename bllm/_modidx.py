@@ -32,7 +32,7 @@ docs = { 'Docs': [ ( 'utils',
               'filtering, reasoning levels/budgets, multimodal parts, and continuation-token merging.'),
             ( 'complete',
               'complete.md',
-              'Unified synchronous `complete` and `ask` entrypoints with vendor routing, alias resolution, payload '
+              'Unified synchronous `complete` and `client` entrypoints with vendor routing, alias resolution, payload '
               'building, tool-output limiting, cost accounting, and error/retry handling across all providers.'),
             ( 'chat',
               'chat.md',

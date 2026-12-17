@@ -168,15 +168,18 @@ Usage ← {["prompt_tokens":0ₓ "completion_tokens":0ₓ "total_tokens":0ₓ "c
 
 UsageStats ← {["model":"" "prompt_tokens":0ₓ "completion_tokens":0ₓ "total_tokens":0ₓ "cached_tokens":0ₓ "cache_creation_tokens":0ₓ "reasoning_tokens":0ₓ "web_search_requests":0ₓ "cost":0.0] ⊕ ω}
 
+_token_keys ← "prompt_tokens" "completion_tokens" "total_tokens" "cached_tokens" "cache_creation_tokens" "reasoning_tokens"
+_totals ← _token_keys,"web_search_requests" "cost"
+
 usage_from_comp ← {
-  u ← ["usage" $n] · ω
-  u≡$n ? UsageStats ["model":(["model" ""] · ω) "cost":(["cost" 0.0] · ω)] ;
-  UsageStats ["model":(["model" ""] · ω) "prompt_tokens":(⌊ₓ(["prompt_tokens" 0ₓ] · u)) "completion_tokens":(⌊ₓ(["completion_tokens" 0ₓ] · u)) "total_tokens":(⌊ₓ(["total_tokens" 0ₓ] · u)) "cached_tokens":(⌊ₓ(["cached_tokens" 0ₓ] · u)) "cache_creation_tokens":(⌊ₓ(["cache_creation_tokens" 0ₓ] · u)) "reasoning_tokens":(⌊ₓ(["reasoning_tokens" 0ₓ] · u)) "web_search_requests":(⌊ₓ(["search_queries" 0ₓ] · u)) "cost":(["cost" 0.0] · ω)]
+  u ← ["usage" ∅] · ω
+  counts ← _token_keys :₀ ({⌊ₓ([ω 0ₓ] · u)}¨ _token_keys)
+  UsageStats (counts ⊕ ["model":(["model" ""] · ω) "web_search_requests":(⌊ₓ(["search_queries" 0ₓ] · u)) "cost":(["cost" 0.0] · ω)])
 }
 
 add_usage ← {
   m ← (0<≢ω.model)⊃[α.model ω.model]
-  UsageStats ["model":m "prompt_tokens":(α.prompt_tokens + ω.prompt_tokens) "completion_tokens":(α.completion_tokens + ω.completion_tokens) "total_tokens":(α.total_tokens + ω.total_tokens) "cached_tokens":(α.cached_tokens + ω.cached_tokens) "cache_creation_tokens":(α.cache_creation_tokens + ω.cache_creation_tokens) "reasoning_tokens":(α.reasoning_tokens + ω.reasoning_tokens) "web_search_requests":(α.web_search_requests + ω.web_search_requests) "cost":(α.cost + ω.cost)]
+  ["model":m] ⊕ (α.[_totals] + ω.[_totals])
 }
 Σ ← add_usage
 
@@ -243,54 +246,14 @@ Completion ← {
   _show_compˢ •mime rec
 }
 
-haik_45 ← "claude-haiku-4-5"
-haik ← haik_55 ← "claude-haiku-5-5"
-sonn_45 ← "claude-sonnet-4-5"
-sonn_46 ← "claude-sonnet-4-6"
-sonn_5 ← "claude-sonnet-5"
-sonn ← sonn_55 ← "claude-sonnet-5-5"
-opus_46 ← "claude-opus-4-6"
-opus_48 ← "claude-opus-4-8"
-opus_5 ← "claude-opus-5"
-opus ← opus_55 ← "claude-opus-5-5"
-fable ← "claude-fable-5-2"
-claude_models ← [haik_55 sonn_55 opus_55 fable]
-
-gpt_55 ← "gpt-5.5"
-codex_53_spark ← "gpt-5.3-codex-spark"
-astra ← "gpt-6.3-astra"
-sol ← "gpt-6.2-sol"
-terra ← "gpt-6.1-terra"
-luna ← "gpt-6-luna"
-gpt_6s ← [astra sol terra luna]
-
-flashlite ← "models/gemini-3.5-flash-lite"
-flash ← "models/gemini-3.8-flash"
-hydrogen ← "models/gemini-4-hydrogen"
-neon ← "models/gemini-4-neon"
-carbon ← "models/gemini-4-carbon"
-gemini_4s ← [hydrogen neon carbon]
-gemini_models ← [flashlite flash hydrogen neon carbon]
-
-muse_contrib ← "muse-spark-1.3-contributor"
-muse_ember ← "muse-ember-1.1"
-muse ← "muse-spark-1.3"
-muse_wonder ← "muse-wonder-1.0"
-muses ← [muse_contrib muse_ember muse muse_wonder]
-
-_fw ← "accounts/fireworks/models/"
-qwen ← _fw,"qwen4-max"
-minimax ← _fw,"minimax-m3p1-flash"
-kimi ← _fw,"kimi-k3p1-pro"
-glmflash ← _fw,"glm-5p3-flash"
-glm ← _fw,"glm-5p3"
-dsflash ← _fw,"deepseek-v4p1-flash-1017"
-fw_models ← [qwen minimax kimi glmflash glm dsflash]
-
-mimo_flash ← "mimo-v2.6-flash"
-mimo_pro ← "mimo-v2.6-pro"
-
-model_aliases ← ["haik45":haik_45 "haik":haik "haik55":haik_55 "sonn45":sonn_45 "sonn46":sonn_46 "sonn5":sonn_5 "sonn":sonn "sonn55":sonn_55 "opus46":opus_46 "opus48":opus_48 "opus5":opus_5 "opus":opus "opus55":opus_55 "fable":fable "gpt55":gpt_55 "codex53spark":codex_53_spark "astra":astra "sol":sol "terra":terra "luna":luna "flashlite":flashlite "flash":flash "hydrogen":hydrogen "neon":neon "carbon":carbon "muse_contrib":muse_contrib "muse_ember":muse_ember "muse":muse "muse_wonder":muse_wonder "qwen":qwen "minimax":minimax "kimi":kimi "glmflash":glmflash "glm":glm "dsflash":dsflash "mimo_flash":mimo_flash "mimo_pro":mimo_pro]
+⍝ FastLLM data comes from the launcher or the offline copy made by ship-export.
+_path ← ["BLLM_CATALOG" ""] · •host "env"
+_catalog ← •json {0=≢ω ? •nget "./catalog.json" ; •nget ω} _path
+[model_aliases: vendor_mapping: effort_codes: modern_llm: claude_models: "gpt6s":gpt_6s "gemini4s":gemini_4s gemini_models: muses: fw_models:] ← _catalog
+["haik45":haik_45 haik: "haik55":haik_55 "sonn45":sonn_45 "sonn46":sonn_46 "sonn5":sonn_5 sonn: "sonn55":sonn_55] ← model_aliases
+["opus46":opus_46 "opus48":opus_48 "opus5":opus_5 opus: "opus55":opus_55 fable: "gpt55":gpt_55 "codex53spark":codex_53_spark] ← model_aliases
+[astra: sol: terra: luna: flashlite: flash: hydrogen: neon: carbon: muse_contrib: muse_ember: muse: muse_wonder:] ← model_aliases
+[qwen: minimax: kimi: glmflash: glm: dsflash: mimo_flash: mimo_pro:] ← model_aliases
 
 infer_api_name ← {
   m ← lower ω
@@ -300,7 +263,6 @@ infer_api_name ← {
   ""
 }
 
-effort_codes ← ["n":"none" "l":"low" "m":"medium" "h":"high" "x":"xhigh"]
 _effort_rev ← ["none":"n" "low":"l" "medium":"m" "high":"h" "xhigh":"x" "max":"x"]
 
 effort_code ← {
@@ -329,11 +291,10 @@ resolve_effort ← {
   i⊃lv
 }
 
-modern_llm ← ["supports_function_calling":$t "supports_tool_choice":$t "supports_prompt_caching":$t "supports_parallel_function_calling":$t "supports_native_structured_output":$t "supports_reasoning":$t "supports_system_messages":$t]
 
 _mk_search_rates ← {["search_context_size_low":ω "search_context_size_medium":ω "search_context_size_high":ω]}
 
-_model_info_reg ← ∅
+_model_info_reg ← _catalog.info
 
 _norm_search_rate ← {
   ~("search_context_cost_per_query" has_key ω) ? ω ;
@@ -350,30 +311,12 @@ register_model_info ← {
   inf
 }
 
-_init_reg ← {
-  _ ← register_model_info ["anthropic" sonn_55 (modern_llm ⊕ ["max_input_tokens":1000000ₓ "max_output_tokens":64000ₓ "supports_vision":$t "supports_web_search":$t "search_context_cost_per_query":0.01 "input_cost_per_token":3e¯6 "cache_read_input_token_cost":0.3e¯6 "cache_creation_input_token_cost":3.75e¯6 "output_cost_per_token":15e¯6])]
-  _ ← register_model_info ["anthropic" opus_55 (modern_llm ⊕ ["max_input_tokens":1000000ₓ "max_output_tokens":64000ₓ "supports_vision":$t "supports_web_search":$t "search_context_cost_per_query":0.01 "supports_max_reasoning_effort":$t "input_cost_per_token":15e¯6 "cache_read_input_token_cost":1.5e¯6 "cache_creation_input_token_cost":18.75e¯6 "output_cost_per_token":75e¯6])]
-  _ ← register_model_info ["anthropic" haik_55 (modern_llm ⊕ ["max_input_tokens":200000ₓ "max_output_tokens":64000ₓ "supports_vision":$t "supports_web_search":$t "search_context_cost_per_query":0.01 "input_cost_per_token":0.8e¯6 "cache_read_input_token_cost":0.08e¯6 "cache_creation_input_token_cost":1e¯6 "output_cost_per_token":4e¯6])]
-  _ ← register_model_info ["openai" astra (modern_llm ⊕ ["max_input_tokens":922000ₓ "max_output_tokens":128000ₓ "supports_vision":$t "supports_audio_input":$t "supports_web_search":$t "supports_xhigh_reasoning_effort":$t "supports_max_reasoning_effort":$t "search_context_cost_per_query":0.01 "input_cost_per_token":8e¯6 "cache_read_input_token_cost":0.4e¯6 "output_cost_per_token":40e¯6 "input_cost_per_token_above_272k_tokens":16e¯6 "cache_read_input_token_cost_above_272k_tokens":0.8e¯6 "output_cost_per_token_above_272k_tokens":60e¯6])]
-  _ ← register_model_info ["openai" luna (modern_llm ⊕ ["max_input_tokens":400000ₓ "max_output_tokens":64000ₓ "supports_vision":$t "supports_web_search":$t "search_context_cost_per_query":0.01 "input_cost_per_token":2e¯6 "cache_read_input_token_cost":0.2e¯6 "output_cost_per_token":10e¯6])]
-  _ ← register_model_info ["gemini" flash (modern_llm ⊕ ["max_input_tokens":1048576ₓ "max_output_tokens":65536ₓ "supports_vision":$t "supports_audio_input":$t "supports_video_input":$t "supports_web_search":$t "input_cost_per_token":1.5e¯6 "cache_read_input_token_cost":0.15e¯6 "output_cost_per_token":7.5e¯6 "output_cost_per_reasoning_token":7.5e¯6])]
-  _ ← register_model_info ["gemini" neon (modern_llm ⊕ ["max_input_tokens":1048576ₓ "max_output_tokens":65536ₓ "supports_vision":$t "supports_audio_input":$t "supports_video_input":$t "supports_web_search":$t "input_cost_per_token":2.5e¯6 "cache_read_input_token_cost":0.25e¯6 "output_cost_per_token":15e¯6 "output_cost_per_reasoning_token":15e¯6])]
-  _ ← register_model_info ["deepseek" "deepseek-flash" (modern_llm ⊕ ["supports_vision":$t "reasoning_effort_levels":["low" "high" "max"] "input_cost_per_token":0.15e¯6 "cache_read_input_token_cost":0.003e¯6 "output_cost_per_token":0.6e¯6])]
-  _ ← register_model_info ["fireworks_ai" qwen (modern_llm ⊕ ["supports_vision":$t "max_input_tokens":262144ₓ "max_output_tokens":65536ₓ "input_cost_per_token":1.5e¯6 "cache_read_input_token_cost":0.075e¯6 "output_cost_per_token":4.5e¯6])]
-  _ ← register_model_info ["mimo" mimo_flash (modern_llm ⊕ ["max_input_tokens":1048576ₓ "max_output_tokens":131072ₓ "supports_vision":$t "supports_tool_choice":$f "reasoning_effort_levels":["none" "high"] "input_cost_per_token":0.14e¯6 "cache_read_input_token_cost":0.0028e¯6 "output_cost_per_token":0.28e¯6])]
-  _ ← register_model_info ["mimo" mimo_pro (modern_llm ⊕ ["max_input_tokens":1048576ₓ "max_output_tokens":131072ₓ "supports_vision":$t "supports_tool_choice":$f "reasoning_effort_levels":["none" "high"] "input_cost_per_token":0.435e¯6 "cache_read_input_token_cost":0.0036e¯6 "output_cost_per_token":0.87e¯6])]
-  _ ← register_model_info ["minimax" "MiniMax-M3" (modern_llm ⊕ ["max_input_tokens":512000ₓ "max_output_tokens":512000ₓ "supports_vision":$t "supports_video_input":$t "input_cost_per_token":0.3e¯6 "cache_read_input_token_cost":0.06e¯6 "output_cost_per_token":1.2e¯6])]
-  _ ← register_model_info ["meta" muse_ember (modern_llm ⊕ ["max_input_tokens":1048576ₓ "max_output_tokens":524288ₓ "supports_vision":$t "supports_audio_input":$t "supports_video_input":$t "supports_web_search":$t "supports_xhigh_reasoning_effort":$t "supports_max_reasoning_effort":$t "search_context_cost_per_query":0.0025 "input_cost_per_token":0.07e¯6 "cache_read_input_token_cost":0.002e¯6 "output_cost_per_token":0.35e¯6])]
-  0
-}
-_ ← _init_reg 0
-
 get_model_info ← {
   α ← ""
   v ← (0<≢α)⊃[(infer_api_name ω) α]
   k ← v,"/",ω
   k has_key _model_info_reg ? k⊃_model_info_reg ;
-  (v≡"gemini") ∧ ("models/" bstartswith ω) ? (k_2 ← v,"/",(7↓ω) ◇ (k_2 has_key _model_info_reg) {α ? k_2⊃_model_info_reg ; ∅} 0) ;
+  (v≡"gemini") ∧ ("models/" bstartswith ω) ? [(v,"/",7↓ω) ∅] · _model_info_reg ;
   ∅
 }
 

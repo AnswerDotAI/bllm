@@ -4,6 +4,8 @@
 - Streaming and async are intentionally skipped while `•fetch` is synchronous.
 - Library notebooks live in `ship/` (`00_utils.ipynb` through `07_chat.ipynb`, plus `index.ipynb`) using the pure `bpl` kernel—no `%%bpl` magic or Python boilerplate needed.
 - Keep the interface as simple as possible: an LLM call is just a glyph (`⍙` for stateful chat + recursive tool loops, `∆` for one-shot completions), plus `ƒ` (`tool`) for compact tools.
+- FastLLM supplies `vendor_mapping`, aliases and model metadata. Install the dev extra (`python-fastllm`) for export. `ship-export` generates `bllm/catalog.json` for offline BPL. Keep data changes in the upstream source or `_catalog.py`.
+- `python -m bllm` launches native BPL with a session-local curl directory for deadlines and uses the installed FastLLM catalogue when available. Keep HTTP and model logic in the BPL notebooks.
 - Run `ship-prepare` (`ship-export`, `ship-test`, `ship-clean`) before pushing.
 
 # BPL Craft
@@ -26,7 +28,7 @@
 Defined in `utils.bpl`, `types.bpl`, `complete.bpl`, and `chat.bpl`:
 
 - **`⍙`** (`chat`) — ambivalent LLM glyph for stateful chat & recursive tool loops (`⍙ "hi"`, `"sonn" ⍙ "hi"`, `c ⍙ "follow up"`)
-- **`∆`** (`ask`) — ambivalent one-shot stateless LLM call returning text (`∆ "hi"`, `"flash" ∆ "hi"`)
+- **`∆`** (`client`) — ambivalent one-shot stateless LLM call returning text (`∆ "hi"`, `"flash" ∆ "hi"`)
 - **`∅`** (`empty_obj`) — empty JSON object `⍬:⍬`
 - **`⊕`** (`merge_rec`) — right-biased record merge
 - **`·`** (`get_or`) — safe key lookup with default: `["key" default] · rec`

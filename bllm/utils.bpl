@@ -142,16 +142,34 @@ parse_api_error ← {
   ["status":st "code":(bstr code) "message":(bstr msg) "retryable":(st∊_RETRY_STATUS) "context_exceeded":ctx "raw":j]
 }
 
+⍝ Only the launcher owns this private CURL_HOME. Never edit a user's curl config.
+_fetch ← {
+  [url req opts] ← ω
+  t ← ["timeout" 60] · opts
+  ~((is_num t) ∧ 0=≢ρt) ? "timeout must be in seconds" •signal "DOMAIN" ;
+  ~((0.001≤t) ∧ t<∞) ? "timeout must be finite and at least 0.001 seconds" •signal "DOMAIN" ;
+  "fetch_fn" has_key opts ? opts.fetch_fn [url (req ⊕ ["timeout":t])] ;
+  dir ← env_get "BLLM_CURL_HOME"
+  managed ← (0<≢dir) ∧ dir≡env_get "CURL_HOME"
+  (~managed) ∧ "timeout" has_key opts ? "Use python -m bllm or the BPL (bllm) kernel for HTTP timeouts" •signal "DOMAIN" ;
+  conf ← dir,"/.curlrc"
+  managed {α ? ["path":conf "overwrite":1] •nput "max-time = ",•json⁻ t ; 0} 0
+  res ← {"IO"::$e ◇ req •fetch url} 0
+  managed {α ? •remove conf ; 0} 0
+  "status" has_key res ? res ;
+  (url,": (28)") bstartswith res.message ? ("No complete HTTP response within ",(bstr t),"s") •signal "HTTP_TIMEOUT" ;
+  res.message •signal "IO"
+}
+
 http_post ← {
   [url headers body opts] ← ω
   retries ← ⌊ₓ ["retries" 2ₓ] · opts
   delay ← ["retry_delay" 0.5] · opts
   hdrs ← ["Content-Type":"application/json"] ⊕ headers
-  has_fn ← "fetch_fn" has_key opts
   req ← ["method":"POST" "headers":hdrs "body":({is_str ω ? ω ; •json⁻ ω} body)]
   {
     n ← ω
-    res ← has_fn {α ? opts.fetch_fn ω ; req •fetch url} [url req]
+    res ← _fetch [url req opts]
     st ← ["status" 200ₓ] · res
     (st≥200ₓ) ∧ st<300ₓ ? {is_str ω ? •json ω ; ω} res.body ;
     err ← parse_api_error res

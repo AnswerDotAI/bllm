@@ -2,7 +2,7 @@
 
 [∅: empty_arr: is_rec: is_str: is_null: is_num: is_vec: has_key: ·: ⊕: drop_keys: pick_path: nl: bjoin: bstr: trunc_str:] ← •load "./utils.bpl"
 [Text: Thinking: ToolUse: ToolResult: InputImage: InputAudio: InputVideo: InputFile: Msg: user: assistant: tool_msg: mk_msg: mk_msgs: mk_tool_res_msg: msg_to_dict: dict_to_msg: tool: ƒ: fn_schema: run_tool: UsageStats: usage_from_comp: Σ: fmt_usage: user_tools: get_model_info: effort_kwargs: tool_text:] ← •load "./types.bpl"
-[split_vendor: resolve_model: vendor_mapping: default_model: complete: ask: ∆:] ← •load "./complete.bpl"
+[split_vendor: resolve_model: vendor_mapping: default_model: complete: client: ∆:] ← •load "./complete.bpl"
 
 _EFFORT_MAP ← ["n":"none" "l":"low" "m":"medium" "h":"high" "x":"max"]
 _FINAL_PROMPT ← "You have used all your tool calls for this turn. Please summarize your findings. If you did not complete your goal, tell the user what further work is needed. You may use tools again on the next user message."
@@ -90,14 +90,9 @@ _prep_opts ← {
   ; o} 0
   o ← c.cache {α ? o ⊕ ["cache_idxs":c.cache_idxs "ttl":c.ttl] ; o} 0
   o ← (c.use_previous_response_id ∧ 0<≢c.response_id) {α ? o ⊕ ["previous_response_id":c.response_id] ; o} 0
-  o ← (0<≢c.api_name) {α ? o ⊕ ["api_name":c.api_name] ; o} 0
-  o ← (0<≢c.vendor_name) {α ? o ⊕ ["vendor_name":c.vendor_name] ; o} 0
-  o ← (0<≢c.api_key) {α ? o ⊕ ["api_key":c.api_key] ; o} 0
-  o ← (0<≢c.oauth_token) {α ? o ⊕ ["oauth_token":c.oauth_token] ; o} 0
-  o ← (0<≢c.base_url) {α ? o ⊕ ["base_url":c.base_url] ; o} 0
-  o ← (0<≢c.endpoint) {α ? o ⊕ ["endpoint":c.endpoint] ; o} 0
-  o ← (0<≢c.xtra_hdrs) {α ? o ⊕ ["xtra_hdrs":c.xtra_hdrs] ; o} 0
-  ("fetch_fn" has_key c) {α ? o ⊕ ["fetch_fn":c.fetch_fn] ; o} 0
+  keys ← "api_name" "vendor_name" "api_key" "oauth_token" "base_url" "endpoint" "xtra_hdrs" "fetch_fn" "timeout" "retries" "retry_delay"
+  transport ← ((ι₀c) ∊ keys) # c
+  o ⊕ ((0<≢¨transport) # transport)
 }
 
 _trunc_cwe_tmsg ← {
@@ -142,7 +137,7 @@ _chat_step ← {
 }
 
 ✦ ← {
-  c ← ((is_rec α) ∧ ((["kind" ""] · α)≡"Chat")) {α ? ω ; Chat ω} α
+  c ← ((["kind" ""] · α)≡"Chat") {α ? ω ; Chat ω} α
   _chat_step [c ω 1ₓ $n $n]
 }
 chat ← ⍙ ← (default_model ✦) ⊘ ✦

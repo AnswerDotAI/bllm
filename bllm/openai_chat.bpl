@@ -7,7 +7,7 @@ endpoint ← "/chat/completions"
 
 get_hdrs ← {
   [api_key oauth_token] ← ω
-  tok ← (0<≢oauth_token)⊃[(get_api_key [api_key "OPENAI_API_KEY"]) oauth_token]
+  tok ← (0<≢oauth_token) {α ? oauth_token ; get_api_key [api_key "OPENAI_API_KEY"]} 0
   ["Authorization":("Bearer ",tok)]
 }
 
@@ -29,7 +29,7 @@ norm_usage ← {
   Usage ["prompt_tokens":pt "completion_tokens":ct "total_tokens":tt "cached_tokens":cached "cache_creation_tokens":cc "reasoning_tokens":rt "search_queries":ws "raw":usg]
 }
 
-_parse_args ← {
+parse_args ← {
   is_rec ω ? ω ;
   ~is_str ω ? ∅ ;
   0=≢ω ? ∅ ;
@@ -43,7 +43,7 @@ norm_tool_calls ← {
     ~("function" has_key ω) ? $n ;
     fn ← ω.function
     raw ← ["id" "function"] drop_keys ω
-    args ← _parse_args (["arguments" ""] · fn)
+    args ← parse_args (["arguments" ""] · fn)
     ToolUse ["id":(["id" ""] · ω) "name":(["name" ""] · fn) "arguments":args "raw":raw]
   }¨ tcs
   ({ω≢$n}¨ out) # out
@@ -169,11 +169,11 @@ denorm_tool_schs ← {
   }¨ ω
 }
 
-_TC_MAP ← ["auto":"auto" "none":"none" "required":"required" "any":"required" "force":"required" "off":"none" "disabled":"none"]
+tool_choices ← ["auto":"auto" "none":"none" "required":"required" "any":"required" "force":"required" "off":"none" "disabled":"none"]
 
 denorm_tool_choice ← {
   is_null ω ? $n ;
-  ω has_key _TC_MAP ? ω⊃_TC_MAP ;
+  ω has_key tool_choices ? ω⊃tool_choices ;
   ["type":"function" "function":["name":ω]]
 }
 
