@@ -176,4 +176,7 @@ complete ← {
   mk_completion [resp cli.model cli.api_name cli.vendor_name]
 }
 
-ask ← {(α complete ω).text}
+default_model ← "sonn"
+_ask_d ← {(α complete ω).text}
+✧ ← {default_model _ask_d ω} ⊘ _ask_d
+ask ← ✧

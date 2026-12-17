@@ -2,7 +2,7 @@
 
 [∅: empty_arr: is_rec: is_str: is_null: is_num: is_vec: has_key: ·: ⊕: drop_keys: pick_path: nl: bjoin: bstr: trunc_str:] ← •load "./utils.bpl"
 [Text: Thinking: ToolUse: ToolResult: InputImage: InputAudio: InputVideo: InputFile: Msg: user: assistant: tool_msg: mk_msg: mk_msgs: mk_tool_res_msg: msg_to_dict: dict_to_msg: tool: ƒ: fn_schema: run_tool: UsageStats: usage_from_comp: Σ: fmt_usage: user_tools: get_model_info: effort_kwargs: tool_text:] ← •load "./types.bpl"
-[split_vendor: resolve_model: vendor_mapping: complete: ask:] ← •load "./complete.bpl"
+[split_vendor: resolve_model: vendor_mapping: default_model: complete: ask: ✧:] ← •load "./complete.bpl"
 
 _EFFORT_MAP ← ["n":"none" "l":"low" "m":"medium" "h":"high" "x":"max"]
 _FINAL_PROMPT ← "You have used all your tool calls for this turn. Please summarize your findings. If you did not complete your goal, tell the user what further work is needed. You may use tools again on the next user message."
@@ -141,11 +141,11 @@ _chat_step ← {
   } 0
 }
 
-chat ← {
+_llm_d ← {
   c ← ((is_rec α) ∧ ((["kind" ""] · α)≡"Chat")) {α ? ω ; Chat ω} α
   _chat_step [c ω 1ₓ $n $n]
 }
-▷ ← chat
+✦ ← {default_model _llm_d ω} ⊘ _llm_d
 
 _trim_part ← {
   [p mx] ← ω

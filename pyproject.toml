@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["fastship", "fastcore>=1.7"]
+dev = ["fastship", "fastcore>=1.7", "pytest"]
 
 [project.urls]
 Homepage = "https://github.com/AnswerDotAI/bllm"
@@ -43,8 +43,7 @@ bllm = ["*.bpl"]
 [tool.fastship]
 lib-path = "bllm"
 export_procs = ["bllm._export:ExportBplProc"]
-to-meta = ["export"]
-allowed-metadata-keys = ['solveit']
-allowed-cell-metadata-keys = ['solveit_ai']
+allowed-metadata-keys = ['solveit', 'nbdev']
+allowed-cell-metadata-keys = ['solveit_ai', 'nbdev']
 title = "bllm"
 toc = true

@@ -1,15 +1,17 @@
-"""fastship export processor that exports `#| export_bpl` `%%bpl` cells into `.bpl` modules."""
+"""fastship export processor that exports BPL code cells into `.bpl` modules."""
 
 import re
 from pathlib import Path
 from fastship.config import get_config
 
 _BPL_MAGIC_RE = re.compile(r'^\s*%%bpl[^\n]*\n?')
+_BPL_DEF_EXP_RE = re.compile(r'^\s*⍝\|\s*default_exp\s+(\S+)\s*\n?', re.M)
+_BPL_EXPORT_RE = re.compile(r'^\s*⍝\|\s*export(?:_bpl)?(?:\s+(\S+))?\s*\n?', re.M)
 _REL_LOAD_RE = re.compile(r'•load\s+"\.\./bllm/')
 
 
 class ExportBplProc:
-    "Collect `#| export_bpl` cells from a notebook and write `<lib_path>/<default_exp>.bpl`."
+    "Collect exported BPL cells (via `nbdev.export_bpl` metadata or `⍝| export` comments) and write `<lib_path>/<mod>.bpl`."
     def __init__(self, nb):
         self.nb = nb
         self.default_exp = None
@@ -19,7 +21,23 @@ class ExportBplProc:
         self.default_exp = exp_to
 
     def _export_bpl_(self, cell, exp_to=None):
-        src = _BPL_MAGIC_RE.sub('', cell.source).strip()
+        self._append(cell.source, exp_to)
+
+    def __call__(self, cell):
+        if cell.cell_type != 'code' or not cell.source: return
+        src = cell.source
+        if m := _BPL_DEF_EXP_RE.search(src):
+            self.default_exp = m.group(1)
+            src = _BPL_DEF_EXP_RE.sub('', src)
+        if 'export_bpl' not in cell.directives_ and (m := _BPL_EXPORT_RE.search(src)):
+            exp_to = m.group(1)
+            src = _BPL_EXPORT_RE.sub('', src)
+            self._append(src, exp_to)
+
+    def _append(self, raw_src, exp_to=None):
+        src = _BPL_MAGIC_RE.sub('', raw_src)
+        src = _BPL_DEF_EXP_RE.sub('', src)
+        src = _BPL_EXPORT_RE.sub('', src).strip()
         src = _REL_LOAD_RE.sub('•load "./', src)
         if src: self.chunks.append((exp_to or '#', src))
 

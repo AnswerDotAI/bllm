@@ -1,9 +1,9 @@
 # Project
 
-- Native BasedPL (BPL) synchronous port of [fastllm](https://github.com/AnswerDotAI/fastllm) (`fastship` + `%%bpl` magic cells exported to `.bpl` modules) with zero runtime dependencies beyond `basedpl`.
+- Native BasedPL (BPL) synchronous port of [fastllm](https://github.com/AnswerDotAI/fastllm) (`fastship` + pure BPL `.ipynb` notebooks exported to `.bpl` modules) with zero runtime dependencies beyond `basedpl`.
 - Streaming and async are intentionally skipped while `•fetch` is synchronous.
-- Library notebooks live in `ship/` (`00_utils.ipynb` through `07_chat.ipynb`, plus `index.ipynb`).
-- Keep the interface as simple as possible: one-shot `ask` / `complete`, functional `Chat` state records with `▷` (`chat`), and compact tool definitions via `ƒ` (`tool`).
+- Library notebooks live in `ship/` (`00_utils.ipynb` through `07_chat.ipynb`, plus `index.ipynb`) using the pure `bpl` kernel—no `%%bpl` magic or Python boilerplate needed.
+- Keep the interface as simple as possible: an LLM call is just a glyph (`✦` for stateful chat + recursive tool loops, `✧` for one-shot completions), plus `ƒ` (`tool`) for compact tools.
 - Run `ship-prepare` (`ship-export`, `ship-test`, `ship-clean`) before pushing.
 
 # BPL Craft
@@ -23,8 +23,10 @@
 
 # Compact BPL Symbols
 
-Defined in `utils.bpl`, `types.bpl`, `complete.bpl`, and `chat.bpl` (every symbol has a readable ASCII alias):
+Defined in `utils.bpl`, `types.bpl`, `complete.bpl`, and `chat.bpl`:
 
+- **`✦`** — ambivalent LLM glyph for stateful chat & recursive tool loops (`✦ "hi"`, `"sonn" ✦ "hi"`, `c ✦ "follow up"`)
+- **`✧`** (`ask`) — ambivalent one-shot stateless LLM call returning text (`✧ "hi"`, `"flash" ✧ "hi"`)
 - **`∅`** (`empty_obj`) — empty JSON object `⍬:⍬`
 - **`⊕`** (`merge_rec`) — right-biased record merge
 - **`·`** (`get_or`) — safe key lookup with default: `["key" default] · rec`
@@ -32,11 +34,11 @@ Defined in `utils.bpl`, `types.bpl`, `complete.bpl`, and `chat.bpl` (every symbo
 - **`μ`** (`user`) — user message constructor
 - **`ƒ`** (`tool`) — compact tool schema + optional `"fn"` constructor
 - **`Σ`** (`add_usage`) — sum `UsageStats` records
-- **`▷`** (`chat`) — send a message to a `Chat` (or model/options) and run the tool loop
 
 # Notebook Conventions
 
-- Module notebooks start with `#| default_exp <mod>` and a `#| hide` cell calling `register_magic(get_ipython())`.
-- Exported BPL cells use `#| export_bpl` followed by `%%bpl`.
+- All notebooks in `ship/` use the native `bpl` kernelspec (`language: "bpl"`) with pure BPL code cells—no `%%bpl` magic.
+- Module name is set via notebook metadata `nbdev.default_exp` (or a `⍝| default_exp <mod>` comment).
+- Exported BPL cells are marked via cell metadata `nbdev.export_bpl: "true"` (or a `⍝| export` comment).
 - Module loads in notebooks use `•load "../bllm/<mod>.bpl"` (rewritten to `./<mod>.bpl` on export).
-- Every module notebook ends with `%%bpl` tests verifying its exported API offline.
+- Every module notebook ends with a pure BPL test cell, executed automatically by `ship-test` via `tests/test_bpl_nbs.py`.
