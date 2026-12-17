@@ -22,7 +22,7 @@ def test_timeout_and_recovery():
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         code = f'''
-[✧: ∆: astra:] ← •load "./bllm.bpl"
+[✧: ∆: astra:] ← •load "./bllm/bllm.bpl"
 opts ← ["model":astra "api_name":"openai_chat" "api_key":"dummy" "base_url":"http://127.0.0.1:{server.server_port}" "timeout":0.25]
 caught ← {{"HTTP_TIMEOUT"::$t ◇ opts ∆ "slow" ◇ $f}} 0
 caught ∧ ("ok"≡(opts ✧ "next"))

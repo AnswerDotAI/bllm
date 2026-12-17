@@ -3,7 +3,7 @@
 complete_mod ← •load "./complete.bpl"
 utils ← complete_mod.utils ◇ types ← complete_mod.types
 [∅: empty_arr: is_rec: is_str: is_null: is_num: is_vec: has_key: ·: ⊕: drop_null: keep_ne: drop_keys: pick_path: nl: bjoin: bstr: trunc_str:] ← utils
-[Text: Thinking: ToolUse: ToolResult: InputImage: InputAudio: InputVideo: InputFile: Msg: user: assistant: tool_msg: mk_msg: mk_msgs: mk_tool_res_msg: msg_to_dict: dict_to_msg: tool: ƒ: fn_schema: run_tool: UsageStats: usage_from_comp: Σ: fmt_usage: comp_md: user_tools: get_model_info: effort_kwargs: tool_text:] ← types
+[Text: Thinking: ToolUse: ToolResult: InputImage: InputAudio: InputVideo: InputFile: Msg: user: assistant: tool_msg: mk_msg: mk_msgs: mk_tool_res_msg: msg_to_dict: dict_to_msg: tool: ƒ: fn_schema: run_tool: UsageStats: usage_from_comp: Σ: fmt_usage: comp_md: tool_calls_of: user_tools: get_model_info: effort_kwargs: tool_text:] ← types
 [split_vendor: resolve_model: vendor_mapping: default_model: complete: client:] ← complete_mod
 
 _EFFORT_MAP ← ["n":"none" "l":"low" "m":"medium" "h":"high" "x":"max"]
@@ -190,56 +190,48 @@ _resp_text ← {
   "" bjoin ({(["type" ""] · ω)ˢ ∊ "input_text" "output_text" "text" ? ["text" ""] · ω ; ""}¨ ω)
 }
 
-_flush_pt ← {[ms pt] ← ω ◇ 0=≢pt ? [ms pt] ; [(ms,⊂tool_msg⁝pt) empty_arr]}
+_flush_tools ← {0=≢ω ? α ; α,⊂tool_msg⁝ω}
 
-_step_ri_msg ← {
-  [it ms syss pt] ← ω
-  [ms_2 pt_2] ← _flush_pt [ms pt]
-  role ← ["role" "user"] · it
-  cnt ← ["content" ""] · it
-  roleˢ ∊ "system" "developer" ? [ms_2 (syss,⊂_resp_text⁝cnt) pt_2] ;
-  [(ms_2,⊂Msg[role (_resp_parts cnt)]) syss pt_2]
-}
-
-_step_ri_fc ← {
-  [it ms syss pt] ← ω
-  [ms_2 pt_2] ← _flush_pt [ms pt]
-  args ← ["arguments" ∅] · it
+_append_call ← {
+  args ← ["arguments" ∅] · ω
   args ← (is_str args) {α ? {"DOMAIN"::args ◇ •json args} 0 ; args} 0
-  call ← ToolUse ["id":(["call_id" ""] · it) "name":(["name" ""] · it) "arguments":args]
-  (0<≢ms_2) ∧ ((¯1⊃ms_2).role≡"assistant") ? last ← ¯1⊃ms_2 ◇ [((¯1↓ms_2),⊂(last ⊕ ["content":(last.content,⊂call)])) syss pt_2] ;
-  [(ms_2,⊂assistant(,⊂call)) syss pt_2]
+  call ← ToolUse ["id":(["call_id" ""] · ω) "name":(["name" ""] · ω) "arguments":args]
+  0=≢α ? ,⊂assistant(,⊂call) ;
+  last ← ¯1⊃α
+  last.role≢"assistant" ? α,⊂assistant(,⊂call) ;
+  (¯1↓α),⊂(last ⊕ ["content":(last.content,⊂call)])
 }
 
-_step_ri_fco ← {
-  [it ms syss pt] ← ω
-  out ← ["output" ""] · it
-  tr ← ToolResult ["id":(["call_id" ""] · it) "name":(["name" ""] · it) "text":((is_str out) {α ? out ; _resp_parts out} 0)]
-  [ms syss (pt,⊂tr)]
+_response_step ← {
+  [ms syss pending] ← α
+  t ← ["type" ""] · ω
+  "raw_api" has_key ω ? [((ms _flush_tools pending),⊂dict_to_msg⁝ω) syss empty_arr] ;
+  (tˢ ∊ "message" "easy_input_message") ∨ ("role" has_key ω) ? {
+    msgs ← ms _flush_tools pending
+    role ← ["role" "user"] · ω
+    cnt ← ["content" ""] · ω
+    roleˢ ∊ "system" "developer" ? [msgs (syss,⊂_resp_text⁝cnt) empty_arr] ;
+    [(msgs,⊂Msg[role (_resp_parts cnt)]) syss empty_arr]
+  } ω ;
+  t≡"function_call" ? [((ms _flush_tools pending) _append_call ω) syss empty_arr] ;
+  t≡"function_call_output" ? {
+    out ← ["output" ""] · ω
+    tr ← ToolResult ["id":(["call_id" ""] · ω) "name":(["name" ""] · ω) "text":(is_str⍚[_resp_parts ⊢] out)]
+    [ms syss (pending,⊂tr)]
+  } ω ;
+  t≡"reasoning" ? α ;
+  ("Unsupported input item type: ",t) •signal "DOMAIN"
 }
 
 response_input ← {
   is_str ω ? [(,⊂user⁝ω) ""] ;
   ~is_vec ω ? "input must be a string or array" •signal "DOMAIN" ;
   items ← ω
-  [ms syss pt] ← {
-    [ms syss pt i] ← ω
-    i≥≢items ? [ms syss pt] ;
-    it ← i⊃items
-    typ ← ["type" ""] · it
-    [m_n s_n p_n] ← {
-      "raw_api" has_key it ? [ms_2 pt_2] ← _flush_pt [ms pt] ◇ [(ms_2,⊂dict_to_msg⁝it) syss pt_2] ;
-      (typ≡"message") ∨ (typ≡"easy_input_message") ∨ ("role" has_key it) ? _step_ri_msg [it ms syss pt] ;
-      typ≡"function_call" ? _step_ri_fc [it ms syss pt] ;
-      typ≡"function_call_output" ? _step_ri_fco [it ms syss pt] ;
-      typ≡"reasoning" ? [ms syss pt] ;
-      ("Unsupported input item type: ",typ) •signal "DOMAIN"
-    } 0
-    ∇ [m_n s_n p_n (i+1ₓ)]
-  } [empty_arr empty_arr empty_arr 0ₓ]
-  [ms_f _] ← _flush_pt [ms pt]
-  ne_sys ← (0=≢syss) {α ? empty_arr ; ({0<≢ω}¨ syss) # syss} 0
-  [ms_f ((nl,nl) bjoin ne_sys)]
+  [ms syss pending] ← [empty_arr empty_arr empty_arr] {
+    ω≥≢items ? α ;
+    (α _response_step (ω⊃items)) ∇ ω+1ₓ
+  } 0ₓ
+  [(ms _flush_tools pending) ((nl,nl) bjoin keep_ne syss)]
 }
 
 response_usage ← {
@@ -262,7 +254,7 @@ sync_raw_call_ids ← {
   m ← ω
   ra ← ["raw_api" ""] · m
   (is_null m.raw) ∨ 0=≢ra ? m ;
-  tcs ← user_tools (({ω.type≡"tool_use"}¨ m.content) # m.content)
+  tcs ← user_tools tool_calls_of m
   0=≢tcs ? m ;
   ids ← ⊢.id¨ tcs
   ra≡"openai_chat" ? rt ← ["tool_calls" empty_arr] · m.raw ◇ m ⊕ ["raw":(m.raw ⊕ ["tool_calls":(_sync_ids_at [rt (ι≢rt) ids "id"])])] ;

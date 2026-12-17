@@ -7,6 +7,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from . import PATH
+
 
 def main():
     bpl = which("bpl")
@@ -18,8 +20,7 @@ def main():
                         display_name="BPL (bllm)", language="bpl", interrupt_mode="message")
             Path(home, "kernel.json").write_text(json.dumps(spec))
             return subprocess.call(["jupyter", "kernelspec", "install", "--user", "--name", "bllm", home])
-        env = dict(os.environ, CURL_HOME=home, BLLM_CURL_HOME=home,
-                   BLLM_PATH=str(Path(__file__).with_name("bllm.bpl").resolve()))
+        env = dict(os.environ, CURL_HOME=home, BLLM_CURL_HOME=home, BLLM_PATH=PATH)
         return subprocess.call([bpl, *sys.argv[1:]], env=env)
 
 

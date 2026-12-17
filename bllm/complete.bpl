@@ -3,7 +3,7 @@
 openai_responses ← •load "./openai_responses.bpl"
 openai_chat ← openai_responses.openai_chat ◇ types ← openai_responses.types ◇ utils ← openai_responses.utils
 [∅: empty_arr: is_rec: is_str: is_null: is_vec: has_key: ·: ⊕: pick_path: bhas: bstartswith: bendswith: bjoin: bsplit: bstr: get_api_key: http_post:] ← utils
-[Text: ToolResult: Msg: mk_msgs: Completion: vendor_mapping: model_aliases: infer_api_name: get_model_info: effort_levels: effort_kwargs:] ← types
+[Text: ToolResult: Msg: tool_calls_of: mk_msgs: Completion: vendor_mapping: model_aliases: infer_api_name: get_model_info: effort_levels: effort_kwargs:] ← types
 
 api_registry ← ["openai":openai_responses.api "openai_chat":openai_chat.api]
 
@@ -54,18 +54,12 @@ _resolve_key ← {
 
 _resolve_endpoint ← {
   [model vn an ak ot bu opts] ← ω
-  0<≢vn ? (
-    {
-      ~(vn has_key vendor_mapping) ? ("Unknown vendor: ",vn) •signal "DOMAIN" ;
-      [v_an v_bu v_env] ← vn⊃vendor_mapping
-      [v_an ((0<≢bu)⊃[v_bu bu]) vn (_resolve_key [ak ot v_env opts])]
-    } 0
-  ) ;
-  0<≢bu ? [((0<≢an)⊃["openai_chat" an]) bu "custom" ak] ;
-  inf ← (0<≢an)⊃[(infer_api_name model) an]
-  0=≢inf ? ("Model ",model," cannot be auto-resolved; pass vendor/model or base_url") •signal "DOMAIN" ;
-  [v_an v_bu v_env] ← inf⊃vendor_mapping
-  [v_an v_bu inf (_resolve_key [ak ot v_env opts])]
+  (0=≢vn) ∧ 0<≢bu ? [((0<≢an)⊃["openai_chat" an]) bu "custom" ak] ;
+  vendor ← (0<≢vn)⊃[((0<≢an)⊃[(infer_api_name model) an]) vn]
+  0=≢vendor ? ("Model ",model," cannot be auto-resolved; pass vendor/model or base_url") •signal "DOMAIN" ;
+  ~(vendor has_key vendor_mapping) ? ("Unknown vendor: ",vendor) •signal "DOMAIN" ;
+  [api base env] ← vendor⊃vendor_mapping
+  [api ((0<≢bu)⊃[base bu]) vendor (_resolve_key [ak ot env opts])]
 }
 
 mk_client ← {
@@ -105,6 +99,11 @@ _tool_messages ← {
   }¨ ω
 }
 
+_payload ← {
+  [api msgs model opts] ← ω
+  api.mk_payload [(_tool_messages mk_msgs msgs) model opts]
+}
+
 build_payload ← {
   [msgs model opts] ← ω
   an ← ["api_name" ""] · opts
@@ -112,10 +111,7 @@ build_payload ← {
   [m an vn] ← resolve_target [model an vn]
   an ← (0<≢an) {α ? an ; (vn has_key vendor_mapping) {α ? 0⊃(vn⊃vendor_mapping) ; infer_api_name m} 0} 0
   ~(an has_key api_registry) ? ("Unknown API for model: ",model) •signal "DOMAIN" ;
-  api ← an⊃api_registry
-  ms ← _tool_messages (mk_msgs msgs)
-  opts_2 ← opts ⊕ ["vendor_name":vn]
-  api.mk_payload [ms m opts_2]
+  _payload [(an⊃api_registry) msgs m (opts ⊕ ["vendor_name":vn])]
 }
 
 cost_of ← {
@@ -137,11 +133,10 @@ mk_completion ← {
   [resp model api_nm vendor_nm] ← ω
   api ← api_nm⊃api_registry
   parts ← api.norm_parts resp
-  tcs ← (0=≢parts) ⍚[{("tool_use"ˢ≡¨⊢.type¨ ω) # ω} empty_arr] parts
   usg ← api.norm_usage resp
   usg ← ("finalize_usage" has_key api) ⍚[usg {api.finalize_usage [usg parts]}] 0
   msg ← ["role":"assistant" "content":parts "raw":(api.raw_msg resp) "raw_api":api_nm]
-  fin ← tcs api.norm_finish resp
+  fin ← (tool_calls_of msg) api.norm_finish resp
   draft ← ["model":model "message":msg "finish_reason":fin "usage":usg "api_name":api_nm "vendor_name":vendor_nm "raw":resp]
   Completion (draft ⊕ ["cost":(cost_of draft)])
 }
@@ -154,9 +149,13 @@ complete ← {
   api ← cli.api
   rid ← ["previous_response_id" ""] · opts
   (0<≢rid) ∧ ~(["supports_previous_response_id" $f] · api) ? "previous_response_id is not supported by this transport" •signal "DOMAIN" ;
-  payload ← build_payload [ω cli.model (opts ⊕ ["api_name":cli.api_name "vendor_name":cli.vendor_name])]
+  payload ← _payload [api ω cli.model (opts ⊕ ["api_name":cli.api_name "vendor_name":cli.vendor_name])]
   body ← payload ⊕ (["xtra_body" ∅] · opts)
-  ep ← ("endpoint" has_key opts) ⍚[{("endpoint_fn" has_key api) ⍚[api.endpoint {api.endpoint_fn cli.model}] 0} {opts.endpoint}] 0
+  ep ← {
+    "endpoint" has_key opts ? opts.endpoint ;
+    "endpoint_fn" has_key api ? api.endpoint_fn cli.model ;
+    api.endpoint
+  } 0
   url ← _join_url [cli.base_url ep]
   call_fn ← {http_post [url cli.headers ω opts]}
   resp ← ("request" has_key api) ⍚[call_fn {api.request [call_fn ω]}] body
