@@ -1,5 +1,4 @@
 """Launch native BPL with a private curl configuration, or register its Jupyter kernel."""
-from importlib.metadata import PackageNotFoundError, version
 import json
 import os
 from pathlib import Path
@@ -21,14 +20,6 @@ def main():
             return subprocess.call(["jupyter", "kernelspec", "install", "--user", "--name", "bllm", home])
         env = dict(os.environ, CURL_HOME=home, BLLM_CURL_HOME=home,
                    BLLM_PATH=str(Path(__file__).with_name("bllm.bpl").resolve()))
-        try:
-            version("python-fastllm")
-        except PackageNotFoundError:
-            pass
-        else:
-            from ._catalog import export_catalog
-            env["BLLM_CATALOG"] = str(Path(home, "catalog.json"))
-            export_catalog(env["BLLM_CATALOG"])
         return subprocess.call([bpl, *sys.argv[1:]], env=env)
 
 

@@ -262,19 +262,14 @@ Completion ← {
   _show_compˢ •mime base ⊕ ["text":tx "thinking":th "tool_calls":tcs "response_id":(response_id_of base)]
 }
 
-⍝ FastLLM data comes from the launcher or the offline copy made by ship-export.
-_path ← ["BLLM_CATALOG" ""] · •host "env"
-_catalog ← •json {0=≢ω ? •nget "./catalog.json" ; •nget ω} _path
-[model_aliases: vendor_mapping: effort_codes: modern_llm: claude_models: "gpt6s":gpt_6s "gemini4s":gemini_4s gemini_models: muses: fw_models:] ← _catalog
-["haik45":haik_45 haik: "haik55":haik_55 "sonn45":sonn_45 "sonn46":sonn_46 "sonn5":sonn_5 sonn: "sonn55":sonn_55] ← model_aliases
-["opus46":opus_46 "opus48":opus_48 "opus5":opus_5 opus: "opus55":opus_55 fable: "gpt55":gpt_55 "codex53spark":codex_53_spark] ← model_aliases
-[astra: sol: terra: luna: flashlite: flash: hydrogen: neon: carbon: muse_contrib: muse_ember: muse: muse_wonder:] ← model_aliases
-[qwen: minimax: kimi: glmflash: glm: dsflash: mimo_flash: mimo_pro:] ← model_aliases
+_catalog ← •json •nget "./catalog.json"
+[model_aliases: vendor_mapping: effort_codes: modern_llm: "gpt6s":gpt_6s muses: fw_models:] ← _catalog
+["gpt55":gpt_55 "codex53spark":codex_53_spark] ← model_aliases
+[astra: sol: terra: luna: muse_contrib: muse_ember: muse: muse_wonder:] ← model_aliases
+[qwen: minimax: kimi: glmflash: glm: dsflash:] ← model_aliases
 
 infer_api_name ← {
   m ← lower ω
-  "claude" bhas m ? "anthropic" ;
-  "gemini" bhas m ? "gemini" ;
   ("gpt" bhas m) ∨ ("o3-" bhas m) ∨ ("o4-" bhas m) ? "openai" ;
   ""
 }
@@ -328,7 +323,6 @@ get_model_info ← {
   v ← (0<≢α)⊃[(infer_api_name ω) α]
   k ← v,"/",ω
   k has_key _model_info_reg ? k⊃_model_info_reg ;
-  (v≡"gemini") ∧ ("models/" bstartswith ω) ? [(v,"/",7↓ω) ∅] · _model_info_reg ;
   ∅
 }
 
@@ -338,7 +332,6 @@ effort_kwargs ← {
   lv ← effort_levels (vendor get_model_info model)
   e ← resolve_effort [lv eff]
   e≡$n ? ∅ ;
-  "opus-4-7" bhas model ? ["reasoning_effort":["thinking":["type":"adaptive" "display":"summarized"] "output_config":["effort":e]]] ;
   vendor≡"codex" ? ["reasoning_effort":["effort":e "summary":"auto"]] ;
   ["reasoning_effort":e]
 }

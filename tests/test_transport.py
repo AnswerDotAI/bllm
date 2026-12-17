@@ -17,15 +17,15 @@ def test_timeout_and_recovery():
             if len(requests) == 1:
                 release.wait(5)
                 return
-            self.wfile.write(b'{"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}')
+            self.wfile.write(b'{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}')
 
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         code = f'''
-[∆: ⍙: hydrogen:] ← •load "./bllm.bpl"
-opts ← ["model":hydrogen "api_name":"gemini" "api_key":"dummy" "base_url":"http://127.0.0.1:{server.server_port}" "timeout":0.25]
-caught ← {{"HTTP_TIMEOUT"::$t ◇ opts ⍙ "slow" ◇ $f}} 0
-caught ∧ ("ok"≡(opts ∆ "next"))
+[✧: ∆: astra:] ← •load "./bllm.bpl"
+opts ← ["model":astra "api_name":"openai_chat" "api_key":"dummy" "base_url":"http://127.0.0.1:{server.server_port}" "timeout":0.25]
+caught ← {{"HTTP_TIMEOUT"::$t ◇ opts ∆ "slow" ◇ $f}} 0
+caught ∧ ("ok"≡(opts ✧ "next"))
 '''
         try:
             r = subprocess.run([sys.executable, '-m', 'bllm', '-e', code], capture_output=True, text=True, timeout=15)

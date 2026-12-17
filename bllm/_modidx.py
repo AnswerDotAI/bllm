@@ -16,25 +16,17 @@ docs = { 'Docs': [ ( 'utils',
               'definitions.'),
             ( 'openai_chat',
               'openai_chat.md',
-              'OpenAI Chat Completions adapter (also powers OpenRouter, DeepSeek, Fireworks, Together, Moonshot, Qwen, '
-              'Meta, Zai, and custom OpenAI-compatible servers).'),
+              'OpenAI Chat Completions adapter (also powers DeepSeek, Fireworks, Together, Moonshot, Qwen, Meta, Zai, '
+              'and custom OpenAI-compatible servers).'),
             ( 'openai_responses',
               'openai_responses.md',
               'OpenAI Responses API adapter (`openai` and `codex`), supporting `previous_response_id`, reasoning '
               'summaries, server/hosted tools (`web_search_preview`), and media parts.'),
-            ( 'anthropic',
-              'anthropic.md',
-              'Anthropic Messages API adapter (also powers MiMo and MiniMax Anthropic endpoints), with prompt caching '
-              '(`apply_cache_idxs`), thinking token accounting, web search results, and media parts.'),
-            ( 'gemini',
-              'gemini.md',
-              'Google Gemini `generateContent` adapter with search grounding, thought signatures, JSON schema '
-              'filtering, reasoning levels/budgets, multimodal parts, and continuation-token merging.'),
             ( 'complete',
               'complete.md',
               'Unified synchronous `complete` and `client` entrypoints with vendor routing, alias resolution, payload '
               'building, tool-output limiting, cost accounting, and error/retry handling across all providers.'),
             ( 'chat',
               'chat.md',
-              'High-level `Chat` state record, `⍙` multi-turn conversation & recursive tool loop, `structured` '
+              'High-level `Chat` state record, `∆` multi-turn conversation & recursive tool loop, `structured` '
               'outputs, and canonical `ResponseState` helpers.')]}

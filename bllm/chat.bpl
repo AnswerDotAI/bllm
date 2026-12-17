@@ -4,7 +4,7 @@ complete_mod ← •load "./complete.bpl"
 utils ← complete_mod.utils ◇ types ← complete_mod.types
 [∅: empty_arr: is_rec: is_str: is_null: is_num: is_vec: has_key: ·: ⊕: drop_null: keep_ne: drop_keys: pick_path: nl: bjoin: bstr: trunc_str:] ← utils
 [Text: Thinking: ToolUse: ToolResult: InputImage: InputAudio: InputVideo: InputFile: Msg: user: assistant: tool_msg: mk_msg: mk_msgs: mk_tool_res_msg: msg_to_dict: dict_to_msg: tool: ƒ: fn_schema: run_tool: UsageStats: usage_from_comp: Σ: fmt_usage: comp_md: user_tools: get_model_info: effort_kwargs: tool_text:] ← types
-[split_vendor: resolve_model: vendor_mapping: default_model: complete: client: ∆:] ← complete_mod
+[split_vendor: resolve_model: vendor_mapping: default_model: complete: client:] ← complete_mod
 
 _EFFORT_MAP ← ["n":"none" "l":"low" "m":"medium" "h":"high" "x":"max"]
 _FINAL_PROMPT ← "You have used all your tool calls for this turn. Please summarize your findings. If you did not complete your goal, tell the user what further work is needed. You may use tools again on the next user message."
@@ -35,7 +35,7 @@ Chat ← {
   hs ← mk_msgs (["hist" empty_arr] · opts)
   pck ← ["prompt_cache_key" ""] · opts
   pck ← (0<≢pck) {α ? pck ; •uuid 1} 0
-  base ← ["kind":"Chat" "model":"" "system":sp "temp":$n "think":"" "search":$f "tools":ts "ns":∅ "hist":hs "cache":$f "cache_idxs":(,¯1ₓ) "ttl":$n "prompt_cache_key":pck "api_name":"" "vendor_name":"" "api_key":"" "oauth_token":"" "base_url":"" "endpoint":"" "xtra_hdrs":∅ "use_previous_response_id":$f "max_steps":5ₓ "markup":0.0 "use":(UsageStats ∅) "last":$n "text":"" "response_id":"" "_response_hist_idx":0ₓ]
+  base ← ["kind":"Chat" "model":"" "system":sp "temp":$n "think":"" "search":$f "tools":ts "ns":∅ "hist":hs "prompt_cache_key":pck "api_name":"" "vendor_name":"" "api_key":"" "oauth_token":"" "base_url":"" "endpoint":"" "xtra_hdrs":∅ "use_previous_response_id":$f "max_steps":5ₓ "markup":0.0 "use":(UsageStats ∅) "last":$n "text":"" "response_id":"" "_response_hist_idx":0ₓ]
   rec ← base ⊕ ("sp" drop_keys opts) ⊕ ["system":sp "tools":ts "hist":hs "prompt_cache_key":pck]
   _with_chat_mime rec
 }
@@ -76,9 +76,9 @@ _prep_opts ← {
   mt ← ["max_tokens" $n] · c ◇ srch ← (is_null search_ov)⊃[search_ov c.search]
   do_srch ← (_has_search info) ∧ (is_str srch ⍚[⊢ (0<≢)] srch)
   ws ← do_srch ⍚[$n {sz ← is_str⍚["medium" {[ω ω] · _EFFORT_MAP}] srch ◇ ["search_context_size":sz] , ((vn≡"codex") ⍚[∅ ["type":"web_search"]] 0)}] 0
-  o ← ["model":c.model "system":c.system "prompt_cache_key":c.prompt_cache_key] , drop_null ["tools":(0<≢c.tools ⍚[$n ⊢] c.tools) "tool_choice":((is_null tool_choice)⊃[tool_choice $n]) "max_tokens":(mt≡$n ⍚[⌊ₓ $n] mt) "temperature":(((~is_null c.temp) ∧ 0=≢c.think)⊃[$n c.temp]) "web_search_options":ws "cache_idxs":(c.cache⊃[$n c.cache_idxs]) "ttl":(c.cache⊃[$n c.ttl]) "previous_response_id":((c.use_previous_response_id ∧ 0<≢c.response_id)⊃[$n c.response_id])]
+  o ← ["model":c.model "system":c.system "prompt_cache_key":c.prompt_cache_key] , drop_null ["tools":(0<≢c.tools ⍚[$n ⊢] c.tools) "tool_choice":((is_null tool_choice)⊃[tool_choice $n]) "max_tokens":(mt≡$n ⍚[⌊ₓ $n] mt) "temperature":(((~is_null c.temp) ∧ 0=≢c.think)⊃[$n c.temp]) "web_search_options":ws "previous_response_id":((c.use_previous_response_id ∧ 0<≢c.response_id)⊃[$n c.response_id])]
   o ← (0<≢c.think) ⍚[o {o ⊕ effort_kwargs [m_bare c.think vn]}] 0
-  keys ← "api_name" "vendor_name" "api_key" "oauth_token" "base_url" "endpoint" "xtra_hdrs" "fetch_fn" "timeout" "retries" "retry_delay" "cachy" "cachy_file"
+  keys ← "api_name" "vendor_name" "api_key" "oauth_token" "base_url" "endpoint" "xtra_hdrs" "fetch_fn" "timeout" "retries" "retry_delay"
   o ⊕ keep_ne (((ι₀c) ∊ keys) # c)
 }
 
@@ -127,7 +127,7 @@ _chat_step ← {
   c ← ((["kind" ""] · α)≡"Chat") {α ? ω ; Chat ω} α
   _chat_step [c ω 1ₓ $n $n]
 }
-chat ← ⍙ ← (default_model ✦) ⊘ ✦
+chat ← ∆ ← (default_model ✦) ⊘ ✦
 
 _trim_part ← {
   [p mx] ← ω
@@ -259,12 +259,6 @@ _sync_ids_at ← {
   k ← n↑idxs ◇ xs.[k] ← xs.[k] {α ⊕ [key:ω]}¨ n↑ids ◇ xs
 }
 
-_sync_gem_ids ← {
-  [ps idxs ids] ← ω
-  n ← (≢idxs) ⌊ ≢ids ◇ 0=n ? ps ;
-  k ← n↑idxs ◇ ps.[k] ← ps.[k] {α ⊕ ["functionCall":(α.functionCall ⊕ ["id":ω])]}¨ n↑ids ◇ ps
-}
-
 sync_raw_call_ids ← {
   m ← ω
   ra ← ["raw_api" ""] · m
@@ -273,8 +267,6 @@ sync_raw_call_ids ← {
   0=≢tcs ? m ;
   ids ← ⊢.id¨ tcs
   ra≡"openai_chat" ? rt ← ["tool_calls" empty_arr] · m.raw ◇ m ⊕ ["raw":(m.raw ⊕ ["tool_calls":(_sync_ids_at [rt (ι≢rt) ids "id"])])] ;
-  ra≡"anthropic" ? cs ← ["content" empty_arr] · m.raw ◇ idxs ← ⍸{(["type" ""] · ω)≡"tool_use"}¨ cs ◇ m ⊕ ["raw":(m.raw ⊕ ["content":(_sync_ids_at [cs idxs ids "id"])])] ;
   ra≡"openai" ? idxs ← ⍸{(["type" ""] · ω)≡"function_call"}¨ m.raw ◇ m ⊕ ["raw":(_sync_ids_at [m.raw idxs ids "call_id"])] ;
-  ra≡"gemini" ? ps ← ["parts" empty_arr] · m.raw ◇ idxs ← ⍸{"functionCall" has_key ω}¨ ps ◇ m ⊕ ["raw":(m.raw ⊕ ["parts":(_sync_gem_ids [ps idxs ids])])] ;
   m
 }

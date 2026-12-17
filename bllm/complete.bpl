@@ -2,12 +2,10 @@
 
 openai_responses ← •load "./openai_responses.bpl"
 openai_chat ← openai_responses.openai_chat ◇ types ← openai_responses.types ◇ utils ← openai_responses.utils
-anthropic ← •load "./anthropic.bpl"
-gemini ← •load "./gemini.bpl"
-[∅: empty_arr: is_rec: is_str: is_null: is_vec: has_key: ·: ⊕: pick_path: bhas: bstartswith: bendswith: bjoin: bsplit: bstr: get_api_key: cache_only: http_post:] ← utils
+[∅: empty_arr: is_rec: is_str: is_null: is_vec: has_key: ·: ⊕: pick_path: bhas: bstartswith: bendswith: bjoin: bsplit: bstr: get_api_key: http_post:] ← utils
 [Text: ToolResult: Msg: mk_msgs: Completion: vendor_mapping: model_aliases: infer_api_name: get_model_info: effort_levels: effort_kwargs:] ← types
 
-api_registry ← ["openai":openai_responses.api "openai_chat":openai_chat.api "anthropic":anthropic.api "gemini":gemini.api]
+api_registry ← ["openai":openai_responses.api "openai_chat":openai_chat.api]
 
 register_api ← {
   [nm mod] ← ω
@@ -50,7 +48,6 @@ _join_url ← {
 _resolve_key ← {
   [ak ot v_env opts] ← ω
   0<≢ot ? ak ;
-  cache_only opts ? "offline" ;
   "fetch_fn" has_key opts ? (0<≢ak)⊃["test-key" ak] ;
   get_api_key [ak v_env]
 }
@@ -118,11 +115,6 @@ build_payload ← {
   api ← an⊃api_registry
   ms ← _tool_messages (mk_msgs msgs)
   opts_2 ← opts ⊕ ["vendor_name":vn]
-  ci ← ["cache_idxs" empty_arr] · opts_2
-  [ms opts_2] ← (("prep_cache" has_key api) ∧ 0<≢ci) {α ?
-    [ms_c sp_c] ← api.prep_cache [ms ci (["system" $n] · opts_2) (["ttl" $n] · opts_2)]
-    [ms_c (opts_2 ⊕ ["system":sp_c])]
-  ; [ms opts_2]} 0
   api.mk_payload [ms m opts_2]
 }
 
@@ -171,6 +163,6 @@ complete ← {
   mk_completion [resp cli.model cli.api_name cli.vendor_name]
 }
 
-default_model ← "sonn"
-✧ ← {(α complete ω).text}
-client ← ∆ ← (default_model ✧) ⊘ ✧
+default_model ← "astra"
+_client ← {(α complete ω).text}
+client ← ✧ ← (default_model _client) ⊘ _client

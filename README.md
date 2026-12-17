@@ -1,6 +1,6 @@
 # bllm
 
-Chat with Claude, Gemini, OpenAI and OpenRouter in [BasedPL](https://bpl.fast.ai).
+Chat with OpenAI and compatible APIs in [BasedPL](https://bpl.fast.ai).
 
 ## Getting started
 
@@ -13,22 +13,22 @@ pip install git+https://github.com/AnswerDotAI/bllm.git
 ```
 
 ```bpl
-[⍙: ƒ: ▣: astra:] ← •load "../bllm.bpl"
+[∆: ✧: ƒ: ▣: astra:] ← •load "../bllm.bpl"
 ```
 
 | Symbol | Name | US BPL keyboard |
 |--- |--- |--- |
-| `⍙` | `chat` | Alt\+Minus, then 7 |
+| `∆` | `chat` | Alt\+7 |
 | `ƒ` | `tool` | Type `tool` or paste `ƒ` |
 | `▣` | `img` | Type `img` or paste `▣` |
 
-## Chat (`⍙`)
+## Chat (`∆`)
 
-Start a conversation and pass the updated chat back on the next turn:
+Start a conversation and pass the updated chat back on the next turn. Both `∆` and `✧` default to Astra. For a single reply as text, use `✧` (`client`) in place of the former one-shot `∆`.
 
 ```bpl
-c ← astra ⍙ "Explain array programming in one sentence"
-c ← c ⍙ "What did I ask last?"
+c ← astra ∆ "Explain array programming in one sentence"
+c ← c ∆ "What did I ask last?"
 c
 ```
 
@@ -40,7 +40,7 @@ c.hist c.use
 
 ```bpl
 eval ← ƒ ["name":"eval" "desc":"Evaluate a bpl.fast.ai expression" "params":["code":"string"] "fn":{⍎ω.code}]
-["model":astra "tools":[eval]] ⍙ "•fetch https://bpl.fast.ai/glyphs/del.html, run the example and show me the output."
+["model":astra "tools":[eval]] ∆ "•fetch https://bpl.fast.ai/glyphs/del.html, run the example and show me the output."
 ```
 
 ## Image (`▣`)
@@ -50,7 +50,7 @@ Pass a URL or file path with `▣`:
 ![https://picsum.photos/200/300](https://picsum.photos/id/237/536/354)
 
 ```bpl
-astra ⍙ [▣ "https://picsum.photos/id/237/536/354" ; "What is in the image."]
+astra ∆ [▣ "https://picsum.photos/id/237/536/354" ; "What is in the image."]
 ```
 
 > A black Labrador puppy sitting on a rustic wooden floor, looking up at the camera.

@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 authors = [{name = "CarloLepelaars", email = "info@carlolepelaars.nl"}]
-keywords = ['fastship', 'basedpl', 'bpl', 'llm', 'fastllm', 'openai', 'anthropic', 'gemini']
+keywords = ['fastship', 'basedpl', 'bpl', 'llm', 'openai']
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["fastship", "fastcore>=1.7", "pytest", "python-fastllm>=0.0.91", "pycachy>=0.0.24"]
+dev = ["fastship", "fastcore>=1.7", "pytest"]
 
 [project.urls]
 Homepage = "https://github.com/AnswerDotAI/bllm"
