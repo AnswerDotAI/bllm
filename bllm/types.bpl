@@ -185,16 +185,40 @@ add_usage ← {
 }
 Σ ← add_usage
 
-_round_n ← {s ← 10*α ◇ (⌊0.5 + ω×s) ÷ s}
+_fmt_int ← {
+  n ← ⌊ₓ ω
+  neg ← n<0ₓ
+  s ← bstr |n
+  k ← ≢s
+  k≤3ₓ ? (neg⊃["" "-"]),s ;
+  r ← 3|k
+  head ← (r>0ₓ)⊃["" (r↑s)]
+  tail ← r↓s
+  m ← (≢tail) ÷ 3ₓ
+  grps ← {3↑(3×ω)↓tail}¨ ιm
+  parts ← (0<≢head) {α ? (,⊂head),grps ; grps} 0
+  (neg⊃["" "-"]),("," bjoin parts)
+}
+
+_fmt_dec ← {
+  n ← ⌊ₓ α
+  neg ← ω<0
+  s ← ⌊ₓ (10*n)
+  v ← ⌊ₓ (0.5 + (|ω) × s)
+  q ← ⌊ₓ (v ÷ s)
+  r ← bstr (s | v)
+  pad ← (0 ⌈ (n - ≢r)) # "0"
+  (neg⊃["" "-"]),(bstr q),".",pad,r
+}
 
 fmt_usage ← {
   pt ← ω.prompt_tokens
-  hit ← (pt>0ₓ) {α ? (bstr 1 _round_n 100.0×ω.cached_tokens÷pt),"%" ; "N/A"} ω
-  ps ← [("total=",bstr ω.total_tokens) ("in=",bstr pt) ("out=",bstr ω.completion_tokens) ("cached=",hit)]
-  ps ← (ω.cache_creation_tokens>0ₓ) {α ? ps,[("cache_new=",bstr ω.cache_creation_tokens)] ; ps} ω
-  ps ← (ω.reasoning_tokens>0ₓ) {α ? ps,[("reasoning=",bstr ω.reasoning_tokens)] ; ps} ω
+  hit ← (pt>0ₓ) {α ? (1 _fmt_dec (100.0×ω.cached_tokens÷pt)),"%" ; "N/A"} ω
+  ps ← [("total=",_fmt_int ω.total_tokens) ("in=",_fmt_int pt) ("out=",_fmt_int ω.completion_tokens) ("cached=",hit)]
+  ps ← (ω.cache_creation_tokens>0ₓ) {α ? ps,[("cache_new=",_fmt_int ω.cache_creation_tokens)] ; ps} ω
+  ps ← (ω.reasoning_tokens>0ₓ) {α ? ps,[("reasoning=",_fmt_int ω.reasoning_tokens)] ; ps} ω
   ps ← (ω.web_search_requests>0ₓ) {α ? ps,[("searches=",bstr ω.web_search_requests)] ; ps} ω
-  ps ← (ω.cost>0) {α ? ps,[("$",bstr 4 _round_n ω.cost)] ; ps} ω
+  ps ← (ω.cost>0) {α ? ps,[("$",(4 _fmt_dec ω.cost))] ; ps} ω
   ps ← (0<≢ω.model) {α ? ps,[(¯1⊃("/" bsplit ω.model))] ; ps} ω
   " | " bjoin ps
 }
@@ -225,21 +249,21 @@ response_id_of ← {
 
 _fmt_part_md ← {
   t ← ω.type
-  t≡"thinking" ? ((0<≢ω.text) {α ? nl,"<details><summary>Thinking</summary>",nl,nl,ω.text,nl,"</details>",nl,nl ; ""} ω) ;
-  t≡"tool_use" ? nl,nl,"`",ω.name,"(",(•json⁻ ω.arguments),")`",nl ;
+  t≡"thinking" ? ((0<≢ω.text) {α ? nl,"::: details",nl,"## Thinking",nl,nl,ω.text,nl,nl,":::",nl,nl ; ""} ω) ;
+  t≡"tool_use" ? nl,nl,"🔧 ",ω.name,"(",(•json⁻ ω.arguments),")",nl ;
   t≡"refusal" ? nl,"*Refusal:* ",ω.text,nl ;
   ["text" ""] · ω
 }
 
-_comp_md ← {
+comp_md ← {
   ps ← ω.message.content
   body ← (0=≢ps) {α ? "" ; "" bjoin _fmt_part_md¨ ps} 0
   u ← usage_from_comp ω
   meta ← "- model: `",ω.model,"`",nl,"- finish_reason: `",(bstr ω.finish_reason),"`",nl,"- usage: `",(fmt_usage u),"`"
-  body,nl,nl,"<details><summary>Details</summary>",nl,nl,meta,nl,"</details>"
+  body,nl,nl,"::: details",nl,nl,meta,nl,nl,":::"
 }
 
-_show_comp ← {["text/markdown":(_comp_md ω) "text/plain":(ω.text)]}
+_show_comp ← {["text/markdown":(comp_md ω) "text/plain":(ω.text)]}
 
 Completion ← {
   base ← ["model":"" "message":(assistant "") "finish_reason":"" "usage":$n "cost":0.0 "api_name":"" "vendor_name":"" "raw":∅] ⊕ ω

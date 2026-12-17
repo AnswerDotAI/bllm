@@ -217,6 +217,6 @@ http_post ← {
     err ← parse_api_error res
     err.context_exceeded ? (("ContextWindowExceededError: ",err.message) •signal "CONTEXT_WINDOW") ;
     err.retryable ∧ n<retries ? •delay delay×2*n ◇ ∇ n+1ₓ ;
-    (("APIError (",bstr st,"): ",err.message) •signal "API")
+    (("APIError (",(bstr st),"): ",err.message) •signal "API")
   } 0ₓ
 }

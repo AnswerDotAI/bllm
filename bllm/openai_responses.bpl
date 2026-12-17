@@ -29,7 +29,7 @@ norm_finish ← {
   reason ← (reason≡"incomplete") {α ? ["incomplete_details" "reason"] pick_path ω ; reason} ω
   reason ← (reason≡$n)⊃[reason "incomplete"]
   r ← [reason reason] · _FIN_MAP
-  (r≡"stop") ∧ 0<≢user_tools α ? FinishReason.tool_calls ;
+  (r≡"stop") ∧ 0<≢(user_tools α) ? FinishReason.tool_calls ;
   r
 }
 
@@ -188,7 +188,7 @@ mk_payload ← {
   inp ← denorm_msgs msgs
   sp ← ["system" ""] · opts
   rid ← ["previous_response_id" ""] · opts
-  inp ← ((0<≢sys_text sp) ∧ 0=≢rid) {α ? (,⊂denorm_system⁝sp),inp ; inp} 0
+  inp ← ((0<≢(sys_text sp)) ∧ 0=≢rid) {α ? (,⊂denorm_system⁝sp),inp ; inp} 0
   p ← (0<≢inp) {α ? p ⊕ ["input":inp] ; p} 0
   mt ← ["max_tokens" $n] · opts
   p ← ((mt≢$n) ∧ vn≢"codex") {α ? p ⊕ ["max_output_tokens":⌊ₓmt] ; p} 0

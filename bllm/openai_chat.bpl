@@ -53,7 +53,7 @@ norm_finish ← {
   α ← empty_arr
   r ← ["choices" 0ₓ "finish_reason"] pick_path ω
   r_2 ← (r≡$n)⊃[r ""]
-  (r_2≡"stop") ∧ 0<≢user_tools α ? FinishReason.tool_calls ;
+  (r_2≡"stop") ∧ 0<≢(user_tools α) ? FinishReason.tool_calls ;
   r_2
 }
 

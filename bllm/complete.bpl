@@ -98,7 +98,7 @@ limit_tool_text ← {
   n ← ≢ω
   n≤_TOOL_TEXT_MAX ? ω ;
   cut ← n - _TOOL_TEXT_MAX
-  "[",bstr cut," bytes of output removed]",(•ucs 10ₓ),(cut↓ω)
+  "[",(bstr cut)," bytes of output removed]",(•ucs 10ₓ),(cut↓ω)
 }
 
 _tool_messages ← {

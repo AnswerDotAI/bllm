@@ -64,7 +64,7 @@ norm_finish ← {
   α ← empty_arr
   reason ← ["stop_reason" ""] · ω
   r ← [reason reason] · _FIN_MAP
-  (r≡"stop") ∧ 0<≢user_tools α ? FinishReason.tool_calls ;
+  (r≡"stop") ∧ 0<≢(user_tools α) ? FinishReason.tool_calls ;
   r
 }
 

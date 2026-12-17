@@ -107,7 +107,7 @@ norm_finish ← {
   reason ← ["candidates" 0ₓ "finishReason"] pick_path ω
   reason_s ← (is_str reason) {α ? lower reason ; ""} 0
   r ← [reason_s reason_s] · _FIN_MAP
-  (r≡"stop") ∧ 0<≢user_tools α ? FinishReason.tool_calls ;
+  (r≡"stop") ∧ 0<≢(user_tools α) ? FinishReason.tool_calls ;
   r
 }
 
@@ -322,7 +322,7 @@ mk_payload ← {
   [msgs model opts] ← ω
   p ← ["contents":(denorm_msgs msgs)]
   sp ← ["system" ""] · opts
-  p ← (0<≢sys_text sp) {α ? p ⊕ ["systemInstruction":(denorm_system sp)] ; p} 0
+  p ← (0<≢(sys_text sp)) {α ? p ⊕ ["systemInstruction":(denorm_system sp)] ; p} 0
   gc ← ∅
   mt ← ["max_tokens" $n] · opts
   gc ← (mt≢$n) {α ? gc ⊕ ["maxOutputTokens":⌊ₓmt] ; gc} 0
