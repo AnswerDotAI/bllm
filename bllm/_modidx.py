@@ -36,5 +36,5 @@ docs = { 'Docs': [ ( 'utils',
               'building, tool-output limiting, cost accounting, and error/retry handling across all providers.'),
             ( 'chat',
               'chat.md',
-              'High-level `Chat` state record, `✦` multi-turn conversation & recursive tool loop, `structured` '
+              'High-level `Chat` state record, `⍙` multi-turn conversation & recursive tool loop, `structured` '
               'outputs, and canonical `ResponseState` helpers.')]}

@@ -3,7 +3,7 @@
 - Native BasedPL (BPL) synchronous port of [fastllm](https://github.com/AnswerDotAI/fastllm) (`fastship` + pure BPL `.ipynb` notebooks exported to `.bpl` modules) with zero runtime dependencies beyond `basedpl`.
 - Streaming and async are intentionally skipped while `•fetch` is synchronous.
 - Library notebooks live in `ship/` (`00_utils.ipynb` through `07_chat.ipynb`, plus `index.ipynb`) using the pure `bpl` kernel—no `%%bpl` magic or Python boilerplate needed.
-- Keep the interface as simple as possible: an LLM call is just a glyph (`✦` for stateful chat + recursive tool loops, `✧` for one-shot completions), plus `ƒ` (`tool`) for compact tools.
+- Keep the interface as simple as possible: an LLM call is just a glyph (`⍙` for stateful chat + recursive tool loops, `∆` for one-shot completions), plus `ƒ` (`tool`) for compact tools.
 - Run `ship-prepare` (`ship-export`, `ship-test`, `ship-clean`) before pushing.
 
 # BPL Craft
@@ -25,8 +25,8 @@
 
 Defined in `utils.bpl`, `types.bpl`, `complete.bpl`, and `chat.bpl`:
 
-- **`✦`** — ambivalent LLM glyph for stateful chat & recursive tool loops (`✦ "hi"`, `"sonn" ✦ "hi"`, `c ✦ "follow up"`)
-- **`✧`** (`ask`) — ambivalent one-shot stateless LLM call returning text (`✧ "hi"`, `"flash" ✧ "hi"`)
+- **`⍙`** (`chat`) — ambivalent LLM glyph for stateful chat & recursive tool loops (`⍙ "hi"`, `"sonn" ⍙ "hi"`, `c ⍙ "follow up"`)
+- **`∆`** (`ask`) — ambivalent one-shot stateless LLM call returning text (`∆ "hi"`, `"flash" ∆ "hi"`)
 - **`∅`** (`empty_obj`) — empty JSON object `⍬:⍬`
 - **`⊕`** (`merge_rec`) — right-biased record merge
 - **`·`** (`get_or`) — safe key lookup with default: `["key" default] · rec`
