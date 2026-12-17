@@ -161,6 +161,48 @@ _fetch ← {
   res.message •signal "IO"
 }
 
+⍝ PyCachy hashes sorted JSON with ASCII escapes and a stable prompt cache key.
+_hex ← {"\u","0123456789abcdef".[(16 16 16 16⊤ω)]}
+_ascii ← {ω<127 ? ,•ucs ω ; ω<65536 ? _hex ω ; ∊_hex¨ 55296 56320+1024 1024⊤ω-65536}
+_sorted ← {
+  is_vec ω ? "[",(", " bjoin ∇¨ ω),"]" ;
+  ~is_rec ω ? •json⁻ ω ;
+  r ← ω.[⍋ι₀ω]
+  "{",(", " bjoin {ω≡"prompt_cache_key" ? """prompt_cache_key"":""notebook""" ; (•json⁻ ω),": ",_sorted ω⊃r}¨ ι₀r),"}"
+}
+_cache_key ← {
+  [url req] ← ω
+  accept ← ["Accept" (["accept" "*/*"] · req.headers)] · req.headers
+  body ← _sorted •json req.body
+  body ← (∨/127≤•ucs body) {α ? ∊_ascii¨ •ucs ω ; ω} body
+  8↑•hash (url •replace ["\?key=[^&]+$" ""]),"False",accept,body
+}
+
+cache_only ← {mode ← ["cachy" "off"] · ω ◇ (mode≡"replay") ∨ (mode≡"record") ∧ 0<≢(env_get "CI")}
+
+_cached ← {
+  [url req opts] ← ω
+  mode ← ["cachy" "off"] · opts
+  mode≡"off" ? _fetch ω ;
+  ~(modeˢ ∊ "record" "replay") ? "cachy expects record, replay or off" •signal "DOMAIN" ;
+  file ← ["cachy_file" "cachy.jsonl"] · opts
+  key ← _cache_key [url req]
+  data ← ("none"≡↑(•metadata file).kind) {α ? "" ; bstrip •nget file} 0
+  rows ← •json¨ nl bsplit data
+  hits ← ({ω.key≡key}¨ rows) # rows
+  0<≢hits ? hit ← ↑hits ◇ ["status":(["status_code" 200ₓ] · hit) "body":hit.response] ;
+  cache_only opts ? ("No recorded response for ",key) •signal "CACHE_MISS" ;
+  res ← _fetch ω
+  st ← ["status" 200ₓ] · res
+  (st<200) ∨ st≥300 ? res ;
+  body ← (is_str res.body) {α ? ω ; •json⁻ ω} res.body
+  line ← •json⁻ ["key":key "response":body "headers":∅ "status_code":st "binary":$f]
+  tmp ← file,".",•uuid 1
+  tmp •nput data,((0<≢data)ρnl),line,nl
+  file •rename tmp
+  res
+}
+
 http_post ← {
   [url headers body opts] ← ω
   retries ← ⌊ₓ ["retries" 2ₓ] · opts
@@ -169,7 +211,7 @@ http_post ← {
   req ← ["method":"POST" "headers":hdrs "body":({is_str ω ? ω ; •json⁻ ω} body)]
   {
     n ← ω
-    res ← _fetch [url req opts]
+    res ← _cached [url req opts]
     st ← ["status" 200ₓ] · res
     (st≥200ₓ) ∧ st<300ₓ ? {is_str ω ? •json ω ; ω} res.body ;
     err ← parse_api_error res

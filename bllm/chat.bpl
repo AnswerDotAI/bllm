@@ -90,7 +90,7 @@ _prep_opts ← {
   ; o} 0
   o ← c.cache {α ? o ⊕ ["cache_idxs":c.cache_idxs "ttl":c.ttl] ; o} 0
   o ← (c.use_previous_response_id ∧ 0<≢c.response_id) {α ? o ⊕ ["previous_response_id":c.response_id] ; o} 0
-  keys ← "api_name" "vendor_name" "api_key" "oauth_token" "base_url" "endpoint" "xtra_hdrs" "fetch_fn" "timeout" "retries" "retry_delay"
+  keys ← "api_name" "vendor_name" "api_key" "oauth_token" "base_url" "endpoint" "xtra_hdrs" "fetch_fn" "timeout" "retries" "retry_delay" "cachy" "cachy_file"
   transport ← ((ι₀c) ∊ keys) # c
   o ⊕ ((0<≢¨transport) # transport)
 }

@@ -134,3 +134,6 @@ Thumbs.db
 # Quarto
 .quarto
 meta/
+
+# Local model responses
+cachy.jsonl*
