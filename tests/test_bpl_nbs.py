@@ -1,6 +1,8 @@
 """Execute every pure-BPL notebook in `ship/` directly via `basedpl.notebook_runner`."""
 
+import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 import pytest
 from basedpl.notebook_runner import run_notebook
 
@@ -14,4 +16,14 @@ BPL_NBS = sorted(
 
 @pytest.mark.parametrize("nb_path", BPL_NBS, ids=lambda p: p.name)
 def test_bpl_notebook(nb_path):
-    run_notebook(nb_path, save=False, compare=False)
+    # BasedPL runs every code cell, including live examples marked notest.
+    nb = json.loads(nb_path.read_text())
+    cells = [c for c in nb["cells"] if "notest" not in c["metadata"].get("nbdev", {})]
+    if len(cells) == len(nb["cells"]):
+        run_notebook(nb_path, save=False, compare=False)
+        return
+    # Keep relative •load paths anchored at the notebook directory.
+    with NamedTemporaryFile(dir=nb_path.parent, mode="w", encoding="utf-8") as filtered:
+        json.dump(dict(nb, cells=cells), filtered)
+        filtered.flush()
+        run_notebook(filtered.name, save=False, compare=False)
