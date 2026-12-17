@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bllm"
+dynamic = ["version"]
+description = "Unified synchronous LLM client with shared message and tool formats in native BasedPL (BPL)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{name = "CarloLepelaars", email = "info@carlolepelaars.nl"}]
+keywords = ['fastship', 'basedpl', 'bpl', 'llm', 'fastllm', 'openai', 'anthropic', 'gemini']
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+]
+dependencies = [
+    "basedpl>=0.1.95",
+]
+
+[project.optional-dependencies]
+dev = ["fastship", "fastcore>=1.7"]
+
+[project.urls]
+Homepage = "https://github.com/AnswerDotAI/bllm"
+Documentation = "https://AnswerDotAI.github.io/bllm/"
+Repository = "https://github.com/AnswerDotAI/bllm"
+Issues = "https://github.com/AnswerDotAI/bllm/issues"
+
+[project.entry-points.fastship]
+bllm = "bllm._modidx:d"
+
+[tool.setuptools.dynamic]
+version = {attr = "bllm.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["bllm"]
+
+[tool.setuptools.package-data]
+bllm = ["*.bpl"]
+
+[tool.fastship]
+lib-path = "bllm"
+export_procs = ["bllm._export:ExportBplProc"]
+to-meta = ["export"]
+allowed-metadata-keys = ['solveit']
+allowed-cell-metadata-keys = ['solveit_ai']
+title = "bllm"
+toc = true
